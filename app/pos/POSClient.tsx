@@ -8,65 +8,43 @@ import {
   useState,
 } from "react";
 import {
-  AlertCircle,
-  Apple,
   ArrowRight,
-  ArrowUpDown,
   Banknote,
-  Book,
   BookOpen,
-  Box,
-  Brush,
-  Cable,
-  Camera,
-  CalendarDays,
   CheckCircle2,
   Calculator,
-  Clock,
-  ClipboardList,
   Copy,
   CreditCard,
   FileText,
-  FolderOpen,
   Home,
   Layers,
   Loader2,
-  LogOut,
   Minus,
-  Monitor,
-  Package,
-  Palette,
-  PauseCircle,
   Pencil,
   PenTool,
-  PlayCircle,
   Plus,
   Printer,
   QrCode,
   Receipt,
   RefreshCw,
   ScanLine,
-  Scissors,
   Search,
   ShieldCheck,
-  ShoppingBasket,
   ShoppingCart,
   Star,
   Smartphone,
   Trash2,
   UserPlus,
   UserRound,
-  Wrench,
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import React from "react";
+import ThemeToggle from "@/components/ThemeToggle";
 import PDFCounterModal, {
   type PDFCounterCartEntry,
 } from "@/components/pos/PDFCounterModal";
-import POSCalculator from "@/components/pos/POSCalculator";
-import ThemeToggle from "@/components/ThemeToggle";
 
 // =========================================================
 // TYPES
@@ -107,7 +85,7 @@ type CartItem = POSItem & {
 type CategoryInfo = {
   name: string;
   count: number;
-  iconName: CategoryIconName;
+  iconName: string;
   colorScheme: {
     bg: string;
     text: string;
@@ -136,6 +114,7 @@ type POSCustomer = {
   code: string;
   name: string;
   phone: string | null;
+  email: string | null;
 };
 
 type PaymentMethodType =
@@ -166,8 +145,6 @@ type CompletedSaleBill = {
   tax: number;
   discount: number;
   total: number;
-  paidAmount: number;
-  balanceAmount: number;
   cashTendered: number;
   changeAmount: number;
   reference?: string;
@@ -179,166 +156,6 @@ type CompletedSaleBill = {
     expiryDate: string;
   }>;
 };
-
-type HeldCart = {
-  id: string;
-  holdNumber: number;
-  cart: CartItem[];
-  selectedCustomerId: number | null;
-  selectedCustomerName: string;
-  discountInput: string;
-  note: string;
-  subtotal: number;
-  taxTotal: number;
-  total: number;
-  itemsCount: number;
-  heldAt: string;
-};
-
-type POSPaletteId =
-  | "lagoon"
-  | "cobalt"
-  | "orchid"
-  | "sage"
-  | "arctic"
-  | "marigold"
-  | "tangerine"
-  | "cherry"
-  | "plum"
-  | "graphite";
-
-const POS_PALETTE_STORAGE_KEY = "pubudu-pos-palette";
-const POS_PALETTE_SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
-
-const POS_PALETTES: Array<{
-  id: POSPaletteId;
-  name: string;
-  description: string;
-  swatch: string;
-  shades: Record<(typeof POS_PALETTE_SHADES)[number], string>;
-}> = [
-  {
-    id: "lagoon",
-    name: "Lagoon",
-    description: "Balanced teal",
-    swatch: "#0d9488",
-    shades: {
-      50: "#f0fdfa", 100: "#ccfbf1", 200: "#99f6e4", 300: "#5eead4", 400: "#2dd4bf",
-      500: "#14b8a6", 600: "#0d9488", 700: "#0f766e", 800: "#115e59", 900: "#134e4a", 950: "#042f2e",
-    },
-  },
-  {
-    id: "cobalt",
-    name: "Cobalt",
-    description: "Confident blue",
-    swatch: "#2563eb",
-    shades: {
-      50: "#eff6ff", 100: "#dbeafe", 200: "#bfdbfe", 300: "#93c5fd", 400: "#60a5fa",
-      500: "#3b82f6", 600: "#2563eb", 700: "#1d4ed8", 800: "#1e40af", 900: "#1e3a8a", 950: "#172554",
-    },
-  },
-  {
-    id: "orchid",
-    name: "Orchid",
-    description: "Expressive violet",
-    swatch: "#7c3aed",
-    shades: {
-      50: "#f5f3ff", 100: "#ede9fe", 200: "#ddd6fe", 300: "#c4b5fd", 400: "#a78bfa",
-      500: "#8b5cf6", 600: "#7c3aed", 700: "#6d28d9", 800: "#5b21b6", 900: "#4c1d95", 950: "#2e1065",
-    },
-  },
-  {
-    id: "sage",
-    name: "Sage",
-    description: "Calm botanical green",
-    swatch: "#16a34a",
-    shades: {
-      50: "#f0fdf4", 100: "#dcfce7", 200: "#bbf7d0", 300: "#86efac", 400: "#4ade80",
-      500: "#22c55e", 600: "#16a34a", 700: "#15803d", 800: "#166534", 900: "#14532d", 950: "#052e16",
-    },
-  },
-  {
-    id: "arctic",
-    name: "Arctic",
-    description: "Fresh sky blue",
-    swatch: "#0284c7",
-    shades: {
-      50: "#f0f9ff", 100: "#e0f2fe", 200: "#bae6fd", 300: "#7dd3fc", 400: "#38bdf8",
-      500: "#0ea5e9", 600: "#0284c7", 700: "#0369a1", 800: "#075985", 900: "#0c4a6e", 950: "#082f49",
-    },
-  },
-  {
-    id: "marigold",
-    name: "Marigold",
-    description: "Warm golden yellow",
-    swatch: "#d97706",
-    shades: {
-      50: "#fffbeb", 100: "#fef3c7", 200: "#fde68a", 300: "#fcd34d", 400: "#fbbf24",
-      500: "#f59e0b", 600: "#d97706", 700: "#b45309", 800: "#92400e", 900: "#78350f", 950: "#451a03",
-    },
-  },
-  {
-    id: "tangerine",
-    name: "Tangerine",
-    description: "Bright citrus orange",
-    swatch: "#ea580c",
-    shades: {
-      50: "#fff7ed", 100: "#ffedd5", 200: "#fed7aa", 300: "#fdba74", 400: "#fb923c",
-      500: "#f97316", 600: "#ea580c", 700: "#c2410c", 800: "#9a3412", 900: "#7c2d12", 950: "#431407",
-    },
-  },
-  {
-    id: "cherry",
-    name: "Cherry",
-    description: "Bold ruby red",
-    swatch: "#dc2626",
-    shades: {
-      50: "#fef2f2", 100: "#fee2e2", 200: "#fecaca", 300: "#fca5a5", 400: "#f87171",
-      500: "#ef4444", 600: "#dc2626", 700: "#b91c1c", 800: "#991b1b", 900: "#7f1d1d", 950: "#450a0a",
-    },
-  },
-  {
-    id: "plum",
-    name: "Plum",
-    description: "Rich magenta violet",
-    swatch: "#c026d3",
-    shades: {
-      50: "#fdf4ff", 100: "#fae8ff", 200: "#f5d0fe", 300: "#f0abfc", 400: "#e879f9",
-      500: "#d946ef", 600: "#c026d3", 700: "#a21caf", 800: "#86198f", 900: "#701a75", 950: "#4a044e",
-    },
-  },
-  {
-    id: "graphite",
-    name: "Graphite",
-    description: "Quiet slate neutral",
-    swatch: "#475569",
-    shades: {
-      50: "#f8fafc", 100: "#f1f5f9", 200: "#e2e8f0", 300: "#cbd5e1", 400: "#94a3b8",
-      500: "#64748b", 600: "#475569", 700: "#334155", 800: "#1e293b", 900: "#0f172a", 950: "#020617",
-    },
-  },
-];
-
-function formatTimeAgo(isoString: string): string {
-  try {
-    const date = new Date(isoString);
-    const diffMs = Date.now() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const timeStr = date.toLocaleTimeString("en-LK", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-    if (diffMins < 1) return `Just now (${timeStr})`;
-    if (diffMins === 1) return `1 min ago (${timeStr})`;
-    if (diffMins < 60) return `${diffMins} mins ago (${timeStr})`;
-    const diffHours = Math.floor(diffMins / 60);
-    if (diffHours === 1) return `1 hr ago (${timeStr})`;
-    return `${diffHours} hrs ago (${timeStr})`;
-  } catch {
-    return "";
-  }
-}
 
 // =========================================================
 // CURRENCY FORMATTER (SRI LANKAN RUPEES - Rs.)
@@ -359,217 +176,39 @@ function formatRs(amount: number): string {
 // =========================================================
 
 const DEFAULT_CATEGORY_STYLE = {
-  bg: "bg-slate-50 dark:bg-slate-800/60",
-  text: "text-slate-700 dark:text-slate-200",
-  border: "border-slate-200 dark:border-slate-700",
-  badgeBg: "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200",
-  activeBg: "bg-slate-900 dark:bg-slate-800",
+  bg: "bg-slate-50",
+  text: "text-slate-700",
+  border: "border-slate-200",
+  badgeBg: "bg-slate-100 text-slate-700",
+  activeBg: "bg-slate-900",
   activeText: "text-white",
-  activeRing: "ring-slate-900 dark:ring-slate-800",
+  activeRing: "ring-slate-900",
 };
-
-const CATEGORY_ICONS = {
-  Apple,
-  Book,
-  BookOpen,
-  Box,
-  Brush,
-  Cable,
-  Camera,
-  ClipboardList,
-  Copy,
-  FileText,
-  FolderOpen,
-  Layers,
-  Monitor,
-  Package,
-  Palette,
-  PenTool,
-  Printer,
-  Scissors,
-  ShoppingBasket,
-  Smartphone,
-  Wrench,
-};
-
-type CategoryIconName = keyof typeof CATEGORY_ICONS;
-
-const FALLBACK_CATEGORY_ICONS: CategoryIconName[] = [
-  "Package",
-  "Box",
-  "ClipboardList",
-  "FolderOpen",
-  "FileText",
-  "Book",
-  "ShoppingBasket",
-  "Wrench",
-  "Palette",
-  "Camera",
-  "Cable",
-  "Smartphone",
-  "Scissors",
-  "PenTool",
-  "Printer",
-  "Layers",
-  "Apple",
-  "Brush",
-  "Monitor",
-  "Copy",
-  "BookOpen",
-];
-
-function getCategoryIconName(
-  type: "PRODUCT" | "SERVICE",
-  name: string,
-  description: string | null = null,
-  id = 0
-): CategoryIconName {
-  const searchableName = `${name} ${description || ""}`
-    .toLocaleLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "");
-
-  const categoryIconRules: Array<[RegExp, CategoryIconName]> = [
-    [/\b(photo|photography|camera|image|picture)\b|ඡායාරූප|කැමරා/i, "Camera"],
-    [/\b(copy|photocopy|scan|xerox)\b|පිටපත්|කොපි|ස්කෑන්/i, "Copy"],
-    [/\b(print|printing|printer)\b|මුද්‍රණ|ප්‍රින්ට්/i, "Printer"],
-    [/\b(laminat\w*)\b|ලැමිනේට්|ලැමිනේෂන්/i, "Layers"],
-    [/\b(bind|binding)\b|බයින්ඩින්|බයින්ඩ්/i, "Book"],
-    [/\b(stationer\w*|paper|book|pen|school|office supplies?)\b|ලිපිද්‍රව්‍ය|පොත්|පෑන්/i, "BookOpen"],
-    [/\b(phone|mobile|smartphone|telephone)\b|දුරකථන|ෆෝන්|මොබයිල්|ජංගම/i, "Smartphone"],
-    [/\b(charger|cable|wire|adapter)\b|කේබල්|චාජර්/i, "Cable"],
-    [/\b(graphic|design|art|colour|color|paint|creative)\b|ග්‍රැෆික්|ඩිසයින්|කලා|වර්ණ|පාට/i, "Palette"],
-    [/\b(computer|laptop|desktop|electronics?)\b|පරිගණක|ලැප්ටොප්|ඉලෙක්ට්‍රොනික/i, "Monitor"],
-    [/\b(fruit|fruits|vegetable|vegetables|produce)\b|පළතුරු|එළවළු/i, "Apple"],
-    [/\b(grocery|groceries|supermarket|food)\b|සිල්ලර|ආහාර|සුපිරි වෙළඳසැල්/i, "ShoppingBasket"],
-    [/\b(tool|tools|repair|maintenance|hardware)\b|අලුත්වැඩියා|මෙවලම්/i, "Wrench"],
-    [/\b(document|form|record)\b|ලේඛන|ලියකියවිලි/i, "FileText"],
-    [/\b(accessor\w*|spare parts?)\b|උපාංග|අමතර කොටස්/i, "Package"],
-  ];
-
-  const matchedRule = categoryIconRules.find(([pattern]) => pattern.test(searchableName));
-  if (matchedRule) return matchedRule[1];
-
-  const typeOffset = type === "SERVICE" ? Math.floor(FALLBACK_CATEGORY_ICONS.length / 2) : 0;
-  const fallbackIndex = (Math.max(0, id - 1) + typeOffset) % FALLBACK_CATEGORY_ICONS.length;
-  return FALLBACK_CATEGORY_ICONS[fallbackIndex];
-}
 
 function renderCategoryIcon(
-  iconName: CategoryIconName,
+  type: "PRODUCT" | "SERVICE",
   className = "h-4 w-4"
 ) {
-  const CategoryIcon = CATEGORY_ICONS[iconName];
-  return <CategoryIcon className={className} />;
+  return type === "SERVICE" ? (
+    <Printer className={className} />
+  ) : (
+    <Layers className={className} />
+  );
 }
 
 // =========================================================
 // MAIN POS CLIENT COMPONENT
 // =========================================================
 
-export default function POSClient({
-  imageMode = false,
-  user,
-}: {
-  imageMode?: boolean;
-  user: { username: string; fullName: string };
-}) {
+export default function POSClient() {
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const palettePickerRef = useRef<HTMLDivElement>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [currentDateTime, setCurrentDateTime] = useState<Date | null>(null);
-  const [posPaletteId, setPosPaletteId] = useState<POSPaletteId>("lagoon");
-  const [isPaletteMenuOpen, setIsPaletteMenuOpen] = useState(false);
-  const activePalette = useMemo(
-    () => POS_PALETTES.find((palette) => palette.id === posPaletteId) ?? POS_PALETTES[0],
-    [posPaletteId]
-  );
-  const paletteStyle = useMemo(
-    () => Object.fromEntries(
-      POS_PALETTE_SHADES.map((shade) => [`--color-teal-${shade}`, activePalette.shades[shade]])
-    ) as React.CSSProperties,
-    [activePalette]
-  );
-
-  useEffect(() => {
-    const updateDateTime = () => setCurrentDateTime(new Date());
-    updateDateTime();
-
-    const intervalId = window.setInterval(updateDateTime, 30_000);
-    return () => window.clearInterval(intervalId);
-  }, []);
-
-  useEffect(() => {
-    try {
-      const storedPalette = window.localStorage.getItem(POS_PALETTE_STORAGE_KEY);
-      if (POS_PALETTES.some((palette) => palette.id === storedPalette)) {
-        setPosPaletteId(storedPalette as POSPaletteId);
-      }
-    } catch {
-      // The POS still works with the default palette when storage is unavailable.
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isPaletteMenuOpen) return;
-
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!palettePickerRef.current?.contains(event.target as Node)) {
-        setIsPaletteMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
-  }, [isPaletteMenuOpen]);
-
-  const selectPOSPalette = (paletteId: POSPaletteId) => {
-    setPosPaletteId(paletteId);
-    setIsPaletteMenuOpen(false);
-    try {
-      window.localStorage.setItem(POS_PALETTE_STORAGE_KEY, paletteId);
-    } catch {
-      // Keep the selected palette active for this session if storage is unavailable.
-    }
-  };
-
-  const handleLogout = useCallback(async () => {
-    if (isLoggingOut) return;
-
-    setIsLoggingOut(true);
-    try {
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "same-origin",
-      });
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to log out.");
-      }
-
-      router.replace("/login");
-      router.refresh();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to log out.");
-      setIsLoggingOut(false);
-    }
-  }, [isLoggingOut, router]);
 
   // Data states
   const [items, setItems] = useState<POSItem[]>([]);
-  const [itemsPage, setItemsPage] = useState(1);
-  const [itemsHasMore, setItemsHasMore] = useState(false);
-  const [itemsTotal, setItemsTotal] = useState(0);
-  const [loadingMoreItems, setLoadingMoreItems] = useState(false);
   const [productCategories, setProductCategories] = useState<POSCategory[]>([]);
   const [serviceCategories, setServiceCategories] = useState<POSCategory[]>([]);
   const [customers, setCustomers] = useState<POSCustomer[]>([]);
-  const [customersPage, setCustomersPage] = useState(1);
-  const [customersHasMore, setCustomersHasMore] = useState(false);
-  const [loadingMoreCustomers, setLoadingMoreCustomers] = useState(false);
-  const [selectedCustomerNameOverride, setSelectedCustomerNameOverride] = useState<string | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Filter & Search states
@@ -715,116 +354,46 @@ export default function POSClient({
   // Responsive Mobile Drawer
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
 
-  // Held Carts State (Persistent in Local Storage)
-  const HELD_CARTS_STORAGE_KEY = "pubudu-pos-held-carts";
-  const [heldCarts, setHeldCarts] = useState<HeldCart[]>([]);
-  const [heldCartsLoaded, setHeldCartsLoaded] = useState(false);
-  const [isHeldCartsModalOpen, setIsHeldCartsModalOpen] = useState(false);
-  const [isHoldConfirmModalOpen, setIsHoldConfirmModalOpen] = useState(false);
-  const [holdNoteInput, setHoldNoteInput] = useState("");
-  const [pendingResumeHeldCart, setPendingResumeHeldCart] =
-    useState<HeldCart | null>(null);
-  const [heldCartSearch, setHeldCartSearch] = useState("");
-
-  // Load held carts from Local Storage
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(HELD_CARTS_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setHeldCarts(parsed);
-        }
-      }
-    } catch (error) {
-      console.error("LOAD HELD CARTS ERROR:", error);
-    } finally {
-      setHeldCartsLoaded(true);
-    }
-  }, []);
-
-  // Save held carts to Local Storage
-  useEffect(() => {
-    if (!heldCartsLoaded) return;
-    try {
-      localStorage.setItem(
-        HELD_CARTS_STORAGE_KEY,
-        JSON.stringify(heldCarts)
-      );
-    } catch (error) {
-      console.error("SAVE HELD CARTS ERROR:", error);
-      toast.error("Unable to save held orders.");
-    }
-  }, [heldCarts, heldCartsLoaded]);
-
   // =======================================================
   // FETCH ITEMS & CUSTOMERS FROM DATABASE
   // =======================================================
 
-  const loadItems = useCallback(async (page = 1, append = false) => {
+  const loadItems = useCallback(async () => {
     try {
-      if (append) setLoadingMoreItems(true);
-      else setLoading(true);
-
-      const params = new URLSearchParams({ page: String(page) });
-      if (search.trim()) params.set("search", search.trim());
-      if (selectedCategory !== "All") {
-        const [categoryType, categoryId] = selectedCategory.split("-");
-        params.set("categoryType", categoryType);
-        params.set("categoryId", categoryId);
-      }
-      const response = await fetch(`/api/pos/items?${params.toString()}`, { cache: "no-store" });
+      setLoading(true);
+      const response = await fetch("/api/pos/items", { cache: "no-store" });
       const result = await response.json();
 
       if (!response.ok || !result.success) {
         throw new Error(result.message || "Failed to load products.");
       }
 
-      setItems((current) => append ? [...current, ...(result.data || [])] : (result.data || []));
+      setItems(result.data || []);
       setProductCategories(result.categories?.products || []);
       setServiceCategories(result.categories?.services || []);
-      setItemsPage(page);
-      setItemsHasMore(result.pagination?.hasMore === true);
-      setItemsTotal(Number(result.pagination?.total || 0));
     } catch (err) {
       console.error("LOAD POS ITEMS ERROR:", err);
       const msg = err instanceof Error ? err.message : "Failed to load items.";
       toast.error(msg);
     } finally {
       setLoading(false);
-      setLoadingMoreItems(false);
-    }
-  }, [search, selectedCategory]);
-
-  const loadCustomers = useCallback(async (query = "", page = 1, append = false) => {
-    try {
-      if (append) setLoadingMoreCustomers(true);
-      const params = new URLSearchParams({ page: String(page) });
-      if (query.trim()) params.set("search", query.trim());
-      const response = await fetch(`/api/pos/customers?${params.toString()}`, { cache: "no-store" });
-      const result = await response.json();
-
-      if (response.ok && result.success) {
-        setCustomers((current) => append ? [...current, ...(result.data || [])] : (result.data || []));
-        setCustomersPage(page);
-        setCustomersHasMore(result.pagination?.hasMore === true);
-      }
-    } catch (err) {
-      console.error("LOAD CUSTOMERS ERROR:", err);
-    } finally {
-      setLoadingMoreCustomers(false);
     }
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => void loadItems(1, false), search.trim() ? 250 : 0);
-    return () => clearTimeout(timer);
-  }, [loadItems, search]);
+  const loadCustomers = useCallback(async () => {
+    try {
+      const response = await fetch("/api/pos/customers", {
+        cache: "no-store",
+      });
+      const result = await response.json();
 
-  useEffect(() => {
-    const timer = setTimeout(() => void loadCustomers(customerSearch, 1, false), customerSearch.trim() ? 250 : 0);
-    return () => clearTimeout(timer);
-  }, [customerSearch, loadCustomers]);
+      if (response.ok && result.success) {
+        setCustomers(result.data || []);
+      }
+    } catch (err) {
+      console.error("LOAD CUSTOMERS ERROR:", err);
+    }
+  }, []);
 
   const filteredCustomers = useMemo(() => {
     const keyword = customerSearch.trim().toLowerCase();
@@ -840,18 +409,54 @@ export default function POSClient({
     );
   }, [customers, customerSearch]);
 
-  const selectedCustomerName = selectedCustomerId === null
-    ? "Walk-in Customer"
-    : selectedCustomerNameOverride || customers.find((customer) => customer.id === selectedCustomerId)?.name || "Customer";
+  const selectedCustomerName =
+    customers.find((customer) => customer.id === selectedCustomerId)?.name ||
+    "Walk-in Customer";
 
   function handleCustomerSelect(customerId: number | null) {
     setSelectedCustomerId(customerId);
-    setSelectedCustomerNameOverride(
-      customerId === null ? null : customers.find((customer) => customer.id === customerId)?.name || null
-    );
     setCustomerSearch("");
     setIsCustomerDropdownOpen(false);
   }
+
+  useEffect(() => {
+    let active = true;
+
+    async function initializePOS() {
+      try {
+        const [itemsRes, custRes] = await Promise.all([
+          fetch("/api/pos/items", { cache: "no-store" }),
+          fetch("/api/pos/customers", { cache: "no-store" }),
+        ]);
+
+        const itemsJson = await itemsRes.json();
+        const custJson = await custRes.json();
+
+        if (active) {
+          if (itemsRes.ok && itemsJson.success) {
+            setItems(itemsJson.data || []);
+            setProductCategories(itemsJson.categories?.products || []);
+            setServiceCategories(itemsJson.categories?.services || []);
+          }
+          if (custRes.ok && custJson.success) {
+            setCustomers(custJson.data || []);
+          }
+        }
+      } catch (err) {
+        console.error("INIT POS ERROR:", err);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    initializePOS();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // =======================================================
   // DATABASE-DRIVEN PRODUCT & SERVICE CATEGORIES
@@ -863,50 +468,10 @@ export default function POSClient({
       ...serviceCategories,
     ];
 
-    const assignedIcons = new Map<string, CategoryIconName>();
-    const usedIcons = new Set<CategoryIconName>();
-
-    [...categories]
-      .sort((a, b) => a.type.localeCompare(b.type) || a.id - b.id)
-      .forEach((category) => {
-        let iconName = getCategoryIconName(
-          category.type,
-          category.name,
-          category.description,
-          category.id
-        );
-
-        if (usedIcons.has(iconName)) {
-          const typeOffset = category.type === "SERVICE"
-            ? Math.floor(FALLBACK_CATEGORY_ICONS.length / 2)
-            : 0;
-          const startIndex = (Math.max(0, category.id - 1) + typeOffset) % FALLBACK_CATEGORY_ICONS.length;
-
-          for (let offset = 0; offset < FALLBACK_CATEGORY_ICONS.length; offset += 1) {
-            const candidate = FALLBACK_CATEGORY_ICONS[
-              (startIndex + offset) % FALLBACK_CATEGORY_ICONS.length
-            ];
-            if (!usedIcons.has(candidate)) {
-              iconName = candidate;
-              break;
-            }
-          }
-        }
-
-        usedIcons.add(iconName);
-        assignedIcons.set(`${category.type}-${category.id}`, iconName);
-      });
-
     return categories.map((category) => ({
       name: category.name,
       count: Number(category.count || 0),
-      iconName: assignedIcons.get(`${category.type}-${category.id}`)
-        || getCategoryIconName(
-          category.type,
-          category.name,
-          category.description,
-          category.id
-        ),
+      iconName: category.type === "SERVICE" ? "Printer" : "Layers",
       colorScheme: DEFAULT_CATEGORY_STYLE,
       description:
         category.description ||
@@ -1249,181 +814,6 @@ export default function POSClient({
     setDiscountInput("");
   }, []);
 
-  // =======================================================
-  // HELD CART ACTIONS (බිල්පත් තාවකාලිකව රඳවා තැබීම)
-  // =======================================================
-
-  const handleHoldCurrentCart = useCallback(
-    (noteText?: string) => {
-      if (cart.length === 0) {
-        toast.error("Cart is empty. Add items before holding.");
-        return;
-      }
-
-      const nextHoldNumber =
-        heldCarts.length > 0
-          ? Math.max(...heldCarts.map((h) => h.holdNumber || 0)) + 1
-          : 1;
-
-      const finalNote = (
-        noteText !== undefined ? noteText : holdNoteInput
-      ).trim();
-
-      const newHeldCart: HeldCart = {
-        id: `held_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        holdNumber: nextHoldNumber,
-        cart: [...cart],
-        selectedCustomerId,
-        selectedCustomerName,
-        discountInput,
-        note: finalNote,
-        subtotal,
-        taxTotal,
-        total,
-        itemsCount: totalItemsCount,
-        heldAt: new Date().toISOString(),
-      };
-
-      setHeldCarts((prev) => [newHeldCart, ...prev]);
-
-      // Clear active cart & reset customer
-      setCart([]);
-      setSelectedCustomerId(null);
-      setSelectedCustomerNameOverride(null);
-      setCustomerSearch("");
-      setDiscountInput("");
-      setHoldNoteInput("");
-      setIsHoldConfirmModalOpen(false);
-
-      toast.success(
-        `Order #${nextHoldNumber} ${finalNote ? `("${finalNote}") ` : ""}put on hold.`
-      );
-    },
-    [
-      cart,
-      heldCarts,
-      selectedCustomerId,
-      selectedCustomerName,
-      discountInput,
-      holdNoteInput,
-      subtotal,
-      taxTotal,
-      total,
-      totalItemsCount,
-    ]
-  );
-
-  const handleResumeCart = useCallback(
-    (
-      heldCart: HeldCart,
-      action: "SWAP" | "OVERWRITE" = "OVERWRITE"
-    ) => {
-      if (cart.length > 0 && !pendingResumeHeldCart) {
-        // Current cart has items, open conflict prompt
-        setPendingResumeHeldCart(heldCart);
-        return;
-      }
-
-      if (action === "SWAP" && cart.length > 0) {
-        // Put current active cart on hold first
-        const nextHoldNumber =
-          heldCarts.length > 0
-            ? Math.max(...heldCarts.map((h) => h.holdNumber || 0)) + 1
-            : 1;
-
-        const currentAsHeld: HeldCart = {
-          id: `held_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-          holdNumber: nextHoldNumber,
-          cart: [...cart],
-          selectedCustomerId,
-          selectedCustomerName,
-          discountInput,
-          note: `Swapped for #${heldCart.holdNumber}`,
-          subtotal,
-          taxTotal,
-          total,
-          itemsCount: totalItemsCount,
-          heldAt: new Date().toISOString(),
-        };
-
-        setHeldCarts((prev) => [
-          currentAsHeld,
-          ...prev.filter((h) => h.id !== heldCart.id),
-        ]);
-        toast.info(`Active cart put on hold as Order #${nextHoldNumber}`);
-      } else {
-        // Overwrite / load directly
-        setHeldCarts((prev) => prev.filter((h) => h.id !== heldCart.id));
-      }
-
-      // Load held cart into active
-      setCart(heldCart.cart);
-      setSelectedCustomerId(heldCart.selectedCustomerId);
-      setSelectedCustomerNameOverride(heldCart.selectedCustomerName || null);
-      setDiscountInput(heldCart.discountInput);
-      setPendingResumeHeldCart(null);
-      setIsHeldCartsModalOpen(false);
-      setIsMobileCartOpen(false);
-
-      toast.success(
-        `Resumed Order #${heldCart.holdNumber} (${heldCart.selectedCustomerName})`
-      );
-    },
-    [
-      cart,
-      heldCarts,
-      selectedCustomerId,
-      selectedCustomerName,
-      discountInput,
-      subtotal,
-      taxTotal,
-      total,
-      totalItemsCount,
-      pendingResumeHeldCart,
-    ]
-  );
-
-  const handleDeleteHeldCart = useCallback((id: string) => {
-    setHeldCarts((prev) => prev.filter((h) => h.id !== id));
-    toast.success("Held order removed.");
-  }, []);
-
-  const handleClearAllHeldCarts = useCallback(() => {
-    if (heldCarts.length === 0) return;
-    if (window.confirm("Are you sure you want to delete all held orders?")) {
-      setHeldCarts([]);
-      toast.success("All held orders cleared.");
-    }
-  }, [heldCarts.length]);
-
-  const filteredHeldCarts = useMemo(() => {
-    if (!heldCartSearch.trim()) return heldCarts;
-    const q = heldCartSearch.trim().toLowerCase();
-    return heldCarts.filter(
-      (h) =>
-        h.selectedCustomerName.toLowerCase().includes(q) ||
-        h.note.toLowerCase().includes(q) ||
-        String(h.holdNumber).includes(q) ||
-        h.cart.some((i) => i.name.toLowerCase().includes(q))
-    );
-  }, [heldCarts, heldCartSearch]);
-
-  // Keyboard shortcut Alt+H or F4 to view held orders
-  useEffect(() => {
-    const handleHoldShortcut = (event: KeyboardEvent) => {
-      if (
-        (event.altKey && (event.key === "h" || event.key === "H")) ||
-        event.key === "F4"
-      ) {
-        event.preventDefault();
-        setIsHeldCartsModalOpen((prev) => !prev);
-      }
-    };
-
-    window.addEventListener("keydown", handleHoldShortcut);
-    return () => window.removeEventListener("keydown", handleHoldShortcut);
-  }, []);
-
   const handleStartEditPrice = useCallback((item: CartItem) => {
     setEditingPriceKey(`${item.type}-${item.id}`);
     setEditPriceValue(item.price.toString());
@@ -1514,30 +904,14 @@ export default function POSClient({
   }, [priceEditModalItem, priceModalInputValue]);
 
   // Quick Barcode / Code search add on Enter
-  const handleSearchKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && search.trim()) {
-      e.preventDefault();
       const trimmed = search.trim().toLowerCase();
-      let exactMatch = items.find(
+      const exactMatch = items.find(
         (i) =>
           (i.barcode && i.barcode.toLowerCase() === trimmed) ||
           i.code.toLowerCase() === trimmed
       );
-
-      if (!exactMatch) {
-        try {
-          const params = new URLSearchParams({ search: search.trim(), page: "1" });
-          const response = await fetch(`/api/pos/items?${params.toString()}`, { cache: "no-store" });
-          const result = await response.json();
-          if (response.ok && result.success && Array.isArray(result.data)) {
-            exactMatch = result.data.find(
-              (item: POSItem) => item.barcode?.toLowerCase() === trimmed || item.code.toLowerCase() === trimmed
-            );
-          }
-        } catch {
-          toast.error("Could not look up that barcode. Please try again.");
-        }
-      }
 
       if (exactMatch) {
         addToCart(exactMatch);
@@ -1556,23 +930,15 @@ export default function POSClient({
       toast.warning("Cart is empty. Add products to order first.");
       return;
     }
-    // Pre-fill cash tendered with exact total (or 0 if Credit is already selected)
-    setCashTenderedInput(paymentMethod === "CREDIT" ? "0" : total.toString());
+    // Pre-fill cash tendered with exact total
+    setCashTenderedInput(total.toString());
     setIsMobileCartOpen(false);
     setIsPaymentModalOpen(true);
   };
 
   const cashTendered = useMemo(() => {
-    return Math.max(0, Number(cashTenderedInput) || 0);
+    return Number(cashTenderedInput) || 0;
   }, [cashTenderedInput]);
-
-  const paidNowAmount = useMemo(() => {
-    return Math.min(cashTendered, total);
-  }, [cashTendered, total]);
-
-  const remainingBalanceAmount = useMemo(() => {
-    return Math.max(0, total - paidNowAmount);
-  }, [total, paidNowAmount]);
 
   const changeAmount = useMemo(() => {
     if (paymentMethod !== "CASH") return 0;
@@ -1585,9 +951,9 @@ export default function POSClient({
       return;
     }
 
-    if (remainingBalanceAmount > 0 && !selectedCustomerId) {
+    if (paymentMethod === "CASH" && cashTendered < total) {
       toast.error(
-        "Please select a registered customer to put the remaining balance on credit."
+        `Cash tendered (${formatRs(cashTendered)}) is less than total amount (${formatRs(total)}).`
       );
       return;
     }
@@ -1599,9 +965,8 @@ export default function POSClient({
         customerId: selectedCustomerId,
         paymentMethod,
         discount: discountAmount,
-        paidAmount: paidNowAmount,
-        cashTendered,
-        changeAmount,
+        cashTendered: paymentMethod === "CASH" ? cashTendered : total,
+        changeAmount: paymentMethod === "CASH" ? changeAmount : 0,
         paymentReference: paymentReference.trim(),
         paymentNote: paymentNote.trim(),
         items: cart.map((i) => ({
@@ -1649,7 +1014,7 @@ export default function POSClient({
           second: "2-digit",
           hour12: true,
         }),
-        customerName: selectedCustomer ? selectedCustomer.name : selectedCustomerName,
+        customerName: selectedCustomer ? selectedCustomer.name : "Walk-in Customer",
         customerPhone: selectedCustomer?.phone || undefined,
         paymentMethod,
         items: cart.map((i) => ({
@@ -1665,10 +1030,8 @@ export default function POSClient({
         tax: Number(result.data?.tax ?? taxTotal),
         discount: Number(result.data?.discount ?? discountAmount),
         total: Number(result.data?.total ?? total),
-        paidAmount: Number(result.data?.paidAmount ?? paidNowAmount),
-        balanceAmount: Number(result.data?.balanceAmount ?? remainingBalanceAmount),
-        cashTendered,
-        changeAmount,
+        cashTendered: paymentMethod === "CASH" ? cashTendered : total,
+        changeAmount: paymentMethod === "CASH" ? changeAmount : 0,
         reference: paymentReference || undefined,
         note: paymentNote || undefined,
         warranties: Array.isArray(result.warranties)
@@ -1984,19 +1347,8 @@ export default function POSClient({
               <span>NET TOTAL</span>
               <span>${formatRs(bill.total)}</span>
             </div>
-            ${bill.balanceAmount > 0
+            ${bill.paymentMethod === "CASH"
           ? `
-                <div class="summary-row" style="margin-top: 4px;">
-                  <span>Paid Amount</span>
-                  <span>${formatRs(bill.paidAmount)}</span>
-                </div>
-                <div class="summary-row" style="color: #c00; font-weight: bold;">
-                  <span>Balance Due (Credit)</span>
-                  <span>${formatRs(bill.balanceAmount)}</span>
-                </div>
-              `
-          : bill.paymentMethod === "CASH"
-            ? `
                 <div class="summary-row" style="margin-top: 4px;">
                   <span>Cash Tendered</span>
                   <span>${formatRs(bill.cashTendered)}</span>
@@ -2006,7 +1358,7 @@ export default function POSClient({
                   <span><strong>${formatRs(bill.changeAmount)}</strong></span>
                 </div>
               `
-            : ""
+          : ""
         }
           </div>
 
@@ -2085,8 +1437,7 @@ export default function POSClient({
       }
 
       toast.success(`Customer ${result.data.name} added!`);
-      setSelectedCustomerNameOverride(result.data.name);
-      await loadCustomers("", 1, false);
+      await loadCustomers();
       setSelectedCustomerId(result.data.id);
       setIsNewCustomerModalOpen(false);
       setNewCustName("");
@@ -2298,34 +1649,35 @@ export default function POSClient({
   // =======================================================
 
   return (
-    <div
-      data-pos-palette={posPaletteId}
-      style={paletteStyle}
-      className="flex h-dvh flex-col overflow-hidden bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased"
-    >
+    <div className="flex h-screen flex-col overflow-hidden bg-slate-100 dark:bg-background font-sans text-slate-800 dark:text-foreground antialiased transition-colors">
       {/* ================================================= */}
       {/* 1. TOP NAVIGATION / HEADER (RESPONSIVE) */}
       {/* ================================================= */}
-      <header className="relative z-30 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-0 gap-y-2 border-b border-teal-900/20 bg-teal-800 px-3 py-2 shadow-sm dark:border-teal-900 dark:bg-teal-950 sm:h-16 sm:flex-nowrap sm:gap-2 sm:px-4 sm:py-0 lg:px-6">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 dark:border-border bg-white dark:bg-card px-3 sm:px-4 lg:px-6 shadow-sm gap-2 transition-colors">
         {/* Left: Brand & POS Title */}
-        <div className="order-1 flex shrink-0 items-center gap-2 sm:order-none sm:gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-tr from-teal-600 to-teal-500 text-white shadow-md shadow-teal-500/20 sm:h-11 sm:w-11">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/20">
             <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
-          <div className="min-w-0">
-            <h1 className="whitespace-nowrap text-base sm:text-xl font-black tracking-tight text-white">
-              Smart POS
-            </h1>
-            <p className="hidden md:block text-[11px] font-medium text-teal-100/80">
+          <div className="hidden xs:block">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-xs sm:text-base font-black tracking-tight text-slate-900 dark:text-foreground">
+                Pubudu Hub
+              </h1>
+              <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-1.5 py-0.2 text-[9px] sm:text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                POS
+              </span>
+            </div>
+            <p className="hidden md:block text-[11px] font-medium text-slate-500 dark:text-muted-foreground">
               Sri Lankan Currency (Rs.) • Fast Billing Terminal
             </p>
           </div>
         </div>
 
         {/* Center: Search & Barcode Input */}
-        <div className="order-3 mx-0 w-full min-w-0 basis-full sm:order-none sm:mx-4 sm:w-auto sm:max-w-xl sm:flex-1 sm:basis-auto">
+        <div className="mx-1 sm:mx-4 max-w-xl flex-1 min-w-0">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-y-1/2 text-slate-400 dark:text-muted-foreground" />
             <input
               ref={searchInputRef}
               type="text"
@@ -2333,13 +1685,13 @@ export default function POSClient({
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder="Search product, barcode or code..."
-              className="h-9 sm:h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-8 sm:pl-10 pr-8 text-xs font-medium text-slate-900 dark:text-white transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-teal-500 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-100 dark:focus:ring-teal-900/40"
+              className="h-9 sm:h-10 w-full rounded-xl border border-slate-200 dark:border-border bg-slate-50 dark:bg-muted/40 pl-8 sm:pl-10 pr-8 text-xs font-medium text-slate-900 dark:text-foreground transition placeholder:text-slate-400 dark:placeholder:text-muted-foreground focus:border-emerald-500 focus:bg-white dark:focus:bg-card focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -2347,17 +1699,16 @@ export default function POSClient({
           </div>
         </div>
         {/* Right: Quick Actions */}
-        <div className="order-2 ml-auto flex shrink-0 items-center gap-1 sm:order-none sm:gap-1.5 lg:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {lastCompletedBill && (
             <button
               type="button"
               onClick={() => setIsBillModalOpen(true)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-teal-700 shadow-sm transition hover:bg-teal-100 dark:border-teal-800/60 dark:bg-teal-950/40 dark:text-teal-300 dark:hover:bg-teal-900/40 sm:w-auto sm:gap-1.5 sm:px-3.5 sm:text-xs sm:font-bold"
+              className="flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 sm:px-3.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-sm transition hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
               title="View or print the last completed bill"
-              aria-label="View or print the last completed bill"
             >
               <Receipt className="h-4 w-4" />
-              <span className="hidden lg:inline">Last Bill ({lastCompletedBill.invoiceNo})</span>
+              <span className="hidden md:inline">Last Bill ({lastCompletedBill.invoiceNo})</span>
             </button>
           )}
 
@@ -2365,7 +1716,7 @@ export default function POSClient({
           <button
             type="button"
             onClick={() => setIsCalculatorOpen(true)}
-            className="hidden h-10 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 text-xs font-bold text-teal-700 shadow-sm transition hover:bg-teal-100 dark:border-teal-800/60 dark:bg-teal-950/40 dark:text-teal-300 dark:hover:bg-teal-900/40 lg:flex"
+            className="flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 sm:px-3.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-sm transition hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
             title="Open Calculator"
           >
             <Calculator className="h-4 w-4" />
@@ -2376,52 +1727,32 @@ export default function POSClient({
             <button
               type="button"
               onClick={() => setIsPDFCounterOpen(true)}
-            className="hidden h-10 items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 text-xs font-bold text-blue-700 shadow-sm transition hover:bg-blue-100 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/40 lg:flex"
+              className="flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/40 px-2.5 sm:px-3.5 text-xs font-bold text-blue-700 dark:text-blue-300 shadow-sm transition hover:bg-blue-100 dark:hover:bg-blue-900/50"
             >
               <FileText className="h-4 w-4" />
               <span>PDF Counter</span>
             </button>
           )}
 
-          {/* Held Orders Button */}
-          <button
-            type="button"
-            onClick={() => setIsHeldCartsModalOpen(true)}
-            className="relative hidden h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-800 shadow-sm transition hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/40 md:flex md:w-auto md:px-3.5"
-            title="View held orders (Alt+H or F4)"
-            aria-label={`View held orders${heldCarts.length > 0 ? ` (${heldCarts.length})` : ""}`}
-          >
-            <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <span className="hidden sm:inline">Held</span>
-            {heldCarts.length > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-black text-white">
-                {heldCarts.length}
-              </span>
-            )}
-          </button>
-
-          {/* Theme Toggle */}
+          {/* Dark / Light Theme Toggle */}
           <ThemeToggle />
 
           <button
             type="button"
-            onClick={() => void loadItems(1, false)}
+            onClick={loadItems}
             disabled={loading}
-            className="hidden h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 sm:flex"
+            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card text-slate-600 dark:text-slate-300 shadow-sm transition hover:bg-slate-50 dark:hover:bg-muted"
             title="Refresh Catalog"
-            aria-label="Refresh catalog"
           >
             <RefreshCw
-              className={`h-4 w-4 ${loading ? "animate-spin text-teal-600" : ""}`}
+              className={`h-4 w-4 ${loading ? "animate-spin text-emerald-600" : ""}`}
             />
           </button>
 
           <button
             type="button"
             onClick={() => router.push("/dashboard")}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm transition hover:bg-slate-800 dark:border dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 sm:w-auto sm:gap-1.5 sm:px-4 sm:text-xs sm:font-bold"
-            title="Dashboard"
-            aria-label="Go to dashboard"
+            className="flex h-9 sm:h-10 items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 px-3 sm:px-4 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 dark:hover:bg-slate-700"
           >
             <Home className="h-4 w-4" />
             <span className="hidden sm:inline">Dashboard</span>
@@ -2436,12 +1767,12 @@ export default function POSClient({
         {/* ================================================= */}
         {/* LEFT COLUMN: CATEGORIES RESOURCE SELECTOR */}
         {/* ================================================= */}
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-teal-100 dark:border-slate-800 bg-teal-50/40 dark:bg-slate-950 md:flex">
-          <div className="border-b border-teal-100 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 p-4">
-            <p className="text-[10px] font-black uppercase tracking-wider text-teal-800 dark:text-teal-300">
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 dark:border-border bg-white dark:bg-card md:flex">
+          <div className="border-b border-slate-100 dark:border-border/60 p-4">
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-muted-foreground">
               Resource Categories
             </p>
-            <h2 className="mt-0.5 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <h2 className="mt-0.5 text-xs font-bold text-slate-800 dark:text-foreground">
               Pubudu Creative Services
             </h2>
           </div>
@@ -2452,15 +1783,15 @@ export default function POSClient({
               type="button"
               onClick={() => setSelectedCategory("All")}
               className={`group flex w-full items-center justify-between rounded-xl p-3 text-left transition ${selectedCategory === "All"
-                ? "border border-teal-800 dark:border-teal-900 bg-teal-800 dark:bg-teal-950 text-white shadow-sm shadow-teal-950/15"
-                : "border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-white dark:hover:bg-slate-800"
+                ? "bg-slate-900 text-white shadow-md shadow-slate-900/10"
+                : "bg-slate-50 dark:bg-muted/40 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-muted"
                 }`}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${selectedCategory === "All"
-                    ? "bg-white/15 text-white"
-                    : "bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 ring-1 ring-inset ring-slate-100 dark:ring-slate-700"
+                    ? "bg-white/20 text-white"
+                    : "bg-white dark:bg-card text-slate-700 dark:text-slate-200 shadow-sm"
                     }`}
                 >
                   <Layers className="h-4 w-4" />
@@ -2469,8 +1800,8 @@ export default function POSClient({
                   <p className="truncate text-xs font-bold">All Resources</p>
                   <p
                     className={`truncate text-[10px] ${selectedCategory === "All"
-                      ? "text-teal-100/80"
-                      : "text-slate-400 dark:text-slate-500"
+                      ? "text-slate-300"
+                      : "text-slate-400 dark:text-muted-foreground"
                       }`}
                   >
                     Entire Catalog
@@ -2479,15 +1810,15 @@ export default function POSClient({
               </div>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-black ${selectedCategory === "All"
-                  ? "bg-white/15 text-white"
-                  : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-1 ring-inset ring-slate-100 dark:ring-slate-700"
+                  ? "bg-white/20 text-white"
+                  : "bg-white dark:bg-card text-slate-700 dark:text-slate-200 shadow-sm"
                   }`}
               >
                 {items.length}
               </span>
             </button>
 
-            {/* The Categories */}
+            {/* The 7 Categories */}
             {categoryList.map((cat) => {
               const isSelected = selectedCategory === cat.key;
               return (
@@ -2496,23 +1827,23 @@ export default function POSClient({
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
                   className={`group flex w-full items-center justify-between rounded-xl p-3 text-left transition ${isSelected
-                    ? "border border-teal-800 dark:border-teal-900 bg-teal-800 dark:bg-teal-950 text-white shadow-sm shadow-teal-950/15"
-                    : "border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-white dark:hover:bg-slate-800"
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/15"
+                    : "border border-slate-100 dark:border-border/60 bg-white dark:bg-card text-slate-700 dark:text-slate-200 hover:border-slate-200 dark:hover:border-border hover:bg-slate-50 dark:hover:bg-muted/40"
                     }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isSelected
-                        ? "bg-white/15 text-white"
-                        : "bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 ring-1 ring-inset ring-slate-100 dark:ring-slate-700"
+                        ? "bg-white/20 text-white"
+                        : `${cat.colorScheme.bg} ${cat.colorScheme.text}`
                         }`}
                     >
-                      {renderCategoryIcon(cat.iconName, "h-4 w-4")}
+                      {renderCategoryIcon(cat.type, "h-4 w-4")}
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold">{cat.name}</p>
                       <p
-                        className={`truncate text-[10px] ${isSelected ? "text-teal-100/80" : "text-slate-400 dark:text-slate-500"
+                        className={`truncate text-[10px] ${isSelected ? "text-emerald-100" : "text-slate-400 dark:text-muted-foreground"
                           }`}
                       >
                         {cat.description}
@@ -2521,8 +1852,8 @@ export default function POSClient({
                   </div>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-black ${isSelected
-                      ? "bg-white/15 text-white"
-                      : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 ring-1 ring-inset ring-slate-100 dark:ring-slate-700"
+                      ? "bg-white/20 text-white"
+                      : `${cat.colorScheme.badgeBg}`
                       }`}
                   >
                     {cat.count}
@@ -2532,167 +1863,56 @@ export default function POSClient({
             })}
           </div>
 
-          <div className="border-t border-teal-100 dark:border-slate-800 bg-teal-50 dark:bg-slate-900 p-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-teal-800 text-white dark:bg-teal-700">
-                <UserRound className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100" title={user.fullName || user.username}>
-                  {user.fullName || user.username}
-                </p>
-                <p className="truncate text-[10px] text-slate-500 dark:text-slate-400" title={user.username}>
-                  {user.username}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                disabled={isLoggingOut}
-                className="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-[10px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700/30 disabled:cursor-wait disabled:opacity-60 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-                title="Log out"
-                aria-label="Log out"
-              >
-                {isLoggingOut ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}
-                <span>{isLoggingOut ? "Logging out" : "Logout"}</span>
-              </button>
-            </div>
+          <div className="border-t border-slate-100 dark:border-border/60 bg-slate-50/70 dark:bg-muted/20 p-3 text-center">
+            <p className="text-[10px] font-medium text-slate-400 dark:text-muted-foreground">
+              Sri Lankan POS Currency • LKR (Rs.)
+            </p>
           </div>
         </aside>
 
         {/* ================================================= */}
         {/* CENTER COLUMN: PRODUCT CATALOG */}
         {/* ================================================= */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-50/50 pb-28 dark:bg-slate-950/60 lg:pb-0">
+        <section className="flex flex-1 flex-col min-w-0 overflow-hidden bg-slate-50/50 dark:bg-background/50 pb-24 lg:pb-0">
           {/* Catalog Header Bar */}
-          <div className="relative z-40 flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/70 px-3 py-2.5 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/80 sm:px-4 sm:py-3 lg:px-6">
-            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 dark:border-border bg-white/70 dark:bg-card/70 px-4 py-3 backdrop-blur-sm lg:px-6">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 dark:bg-muted text-slate-700 dark:text-slate-200">
                 {selectedCategory === "All"
-                  ? <Layers className="h-5 w-5" />
+                  ? <Layers className="h-4 w-4" />
                   : renderCategoryIcon(
-                    categoryList.find((cat) => cat.key === selectedCategory)?.iconName || "Layers",
-                    "h-5 w-5"
+                    categoryList.find((cat) => cat.key === selectedCategory)?.type || "PRODUCT",
+                    "h-4 w-4"
                   )}
               </span>
-              <span className="min-w-0 truncate text-xs font-black text-slate-800 dark:text-slate-100 sm:text-base">
+              <span className="text-sm font-black text-slate-800 dark:text-foreground">
                 {selectedCategory === "All"
-                  ? <><span className="sm:hidden">All Products</span><span className="hidden sm:inline">All Products &amp; Services</span></>
+                  ? "All Products & Services"
                   : categoryList.find((cat) => cat.key === selectedCategory)?.name || "Category"}
               </span>
-              <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400 sm:px-2 sm:text-[11px]">
-                <span className="sm:hidden">{itemsTotal} items</span>
-                <span className="hidden sm:inline">{itemsTotal} items available</span>
+              <span className="rounded-full bg-slate-100 dark:bg-muted px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:text-muted-foreground">
+                {filteredItems.length} items available
               </span>
-              {imageMode && (
-                <span className="hidden shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-700 dark:bg-teal-950/70 dark:text-teal-300 sm:inline-flex">
-                  Image POS
-                </span>
-              )}
             </div>
-            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-              {search && (
-                <p className="hidden max-w-40 truncate text-xs text-slate-500 dark:text-slate-400 lg:block">
-                  Filtering by &quot;{search}&quot;
-                </p>
-              )}
-              <div className="relative shrink-0" ref={palettePickerRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsPaletteMenuOpen((open) => !open)}
-                  aria-label="Choose POS color palette"
-                  aria-haspopup="menu"
-                  aria-expanded={isPaletteMenuOpen}
-                  title="Choose POS color palette"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-teal-200 bg-white px-0 text-teal-800 shadow-sm transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-teal-800 dark:bg-slate-900 dark:text-teal-200 dark:hover:bg-slate-800 md:h-9 md:w-auto md:justify-start md:px-2.5"
-                >
-                  <Palette className="h-4 w-4" />
-                  <span className="hidden text-[11px] font-bold md:inline">Palette</span>
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900"
-                    style={{ backgroundColor: activePalette.swatch }}
-                  />
-                </button>
-                {isPaletteMenuOpen && (
-                  <div
-                    role="menu"
-                    aria-label="POS color palettes"
-                    className="absolute right-0 top-full z-[100] mt-2 max-h-[70vh] w-64 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-900/15 dark:border-slate-700 dark:bg-slate-900"
-                  >
-                    <div className="px-2 pb-2 pt-1">
-                      <p className="text-xs font-black text-slate-900 dark:text-slate-100">POS color palette</p>
-                      <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">Choose an accent for your workspace</p>
-                    </div>
-                    <div className="space-y-1">
-                      {POS_PALETTES.map((palette) => {
-                        const isSelected = palette.id === posPaletteId;
-                        return (
-                          <button
-                            key={palette.id}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={isSelected}
-                            onClick={() => selectPOSPalette(palette.id)}
-                            className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${isSelected
-                              ? "bg-teal-50 ring-1 ring-teal-200 dark:bg-teal-950/50 dark:ring-teal-800"
-                              : "hover:bg-slate-50 dark:hover:bg-slate-800"
-                              }`}
-                          >
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
-                              <span className="h-4 w-4 rounded-full ring-4 ring-white dark:ring-slate-700" style={{ backgroundColor: palette.swatch }} />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">{palette.name}</span>
-                              <span className="block text-[10px] text-slate-500 dark:text-slate-400">{palette.description}</span>
-                            </span>
-                            {isSelected && <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-300" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-              {currentDateTime && (
-                <div className="hidden shrink-0 items-center gap-2 rounded-xl border border-teal-100 bg-teal-50/70 px-2.5 py-2 dark:border-teal-900/60 dark:bg-teal-950/30 sm:flex">
-                  <CalendarDays className="h-4 w-4 text-teal-700 dark:text-teal-300" />
-                  <span className="whitespace-nowrap text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                    {currentDateTime.toLocaleDateString("en-LK", {
-                      timeZone: "Asia/Colombo",
-                      weekday: "short",
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                  <span className="h-4 w-px bg-teal-200 dark:bg-teal-800" />
-                  <span className="flex items-center gap-1 whitespace-nowrap text-xs font-bold tabular-nums text-teal-800 dark:text-teal-200">
-                    <Clock className="h-3.5 w-3.5" />
-                    {currentDateTime.toLocaleTimeString("en-LK", {
-                      timeZone: "Asia/Colombo",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      hour12: true,
-                    })}
-                  </span>
-                </div>
-              )}
-            </div>
+            {search && (
+              <p className="text-xs text-slate-500 dark:text-muted-foreground">
+                Filtering by &quot;{search}&quot;
+              </p>
+            )}
           </div>
 
           {/* Mobile Horizontal Category Pills (Visible on Mobile & Tablet) */}
-          <div className="flex min-h-12 items-center gap-1.5 overflow-x-auto border-b border-teal-100 bg-teal-50/70 px-3 py-2 scrollbar-none dark:border-slate-800 dark:bg-slate-900 md:hidden">
+          <div className="flex md:hidden items-center gap-1.5 overflow-x-auto border-b border-slate-200 dark:border-border bg-white dark:bg-card px-3 py-2 scrollbar-none">
             <button
               type="button"
               onClick={() => setSelectedCategory("All")}
-              className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${selectedCategory === "All"
-                ? "bg-teal-800 dark:bg-teal-700 text-white shadow-sm"
-                : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-teal-100 dark:hover:bg-slate-700"
+              className={`shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${selectedCategory === "All"
+                ? "bg-slate-900 text-white shadow-sm"
+                : "bg-slate-100 dark:bg-muted text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-accent"
                 }`}
             >
               <Layers className="h-3 w-3" />
-              <span>All ({categoryList.reduce((sum, category) => sum + category.count, 0)})</span>
+              <span>All ({items.length})</span>
             </button>
             {categoryList.map((cat) => {
               const isSelected = selectedCategory === cat.key;
@@ -2701,12 +1921,12 @@ export default function POSClient({
                   key={cat.key}
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
-                  className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${isSelected
-                    ? "bg-teal-800 dark:bg-teal-700 text-white shadow-sm"
-                    : `${cat.colorScheme.bg} ${cat.colorScheme.text} border border-slate-200 dark:border-slate-700 hover:opacity-90`
+                  className={`shrink-0 flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${isSelected
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : `${cat.colorScheme.bg} ${cat.colorScheme.text} border border-slate-200 dark:border-border hover:opacity-90`
                     }`}
                 >
-                  {renderCategoryIcon(cat.iconName, "h-3 w-3")}
+                  {renderCategoryIcon(cat.type, "h-3 w-3")}
                   <span>{cat.name}</span>
                   <span className="opacity-75">({cat.count})</span>
                 </button>
@@ -2715,42 +1935,33 @@ export default function POSClient({
           </div>
 
           {/* Product Grid Area */}
-          <div className="flex-1 overflow-y-auto p-2.5 sm:p-4 lg:p-6">
+          <div className="flex-1 overflow-y-auto p-4 lg:p-6">
             {loading ? (
-              <div className="flex h-96 flex-col items-center justify-center text-slate-400 dark:text-slate-500">
-                <Loader2 className="h-8 w-8 animate-spin text-teal-600" />
-                <p className="mt-3 text-xs font-bold text-slate-600 dark:text-slate-400">
+              <div className="flex h-96 flex-col items-center justify-center text-slate-400">
+                <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+                <p className="mt-3 text-xs font-bold text-slate-600 dark:text-slate-300">
                   Loading POS items from database...
                 </p>
               </div>
             ) : filteredItems.length === 0 ? (
               <div className="flex h-96 flex-col items-center justify-center text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 dark:bg-muted text-slate-400 dark:text-muted-foreground">
                   <Search className="h-8 w-8" />
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-200">
+                <h3 className="mt-3 text-sm font-bold text-slate-800 dark:text-foreground">
                   No items found
                 </h3>
-                <p className="mt-1 max-w-sm text-xs text-slate-400 dark:text-slate-500">
+                <p className="mt-1 max-w-sm text-xs text-slate-400 dark:text-muted-foreground">
                   Try another keyword, or switch to a different category above.
                 </p>
               </div>
             ) : (
-              <div className={`grid ${imageMode ? "grid-cols-2 gap-2 sm:gap-2.5 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4" : "grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4"}`}>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4">
                 {filteredItems.map((item, index) => {
                   const itemKey = `${item.type}-${item.id}`;
                   const isFavourite = favouriteKeys.includes(itemKey);
                   const shortcutNumber = shortcutNumberMap.get(itemKey);
-                  const itemCategoryIconName = categoryList.find(
-                    (category) =>
-                      category.type === item.categoryType &&
-                      category.id === item.categoryId
-                  )?.iconName || getCategoryIconName(
-                    item.categoryType,
-                    item.category,
-                    null,
-                    item.categoryId
-                  );
+
                   const previousWasFavourite =
                     index > 0 &&
                     favouriteKeys.includes(
@@ -2768,77 +1979,64 @@ export default function POSClient({
                     item.minimumStock !== null &&
                     item.stock <= item.minimumStock;
 
+                  const catStyle = DEFAULT_CATEGORY_STYLE;
+
+
                   return (
                     <React.Fragment key={`${item.type}-${item.id}`}>
+                      {/* Favourite Section Heading */}
                       {index === 0 && isFavourite && (
                         <div className="col-span-full flex items-center gap-2 py-1">
                           <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
                           <h3 className="text-sm font-bold text-slate-700 dark:text-slate-200">
                             Favourite Resources
                           </h3>
-                          <span className="text-xs text-slate-400 dark:text-slate-500">
+                          <span className="text-xs text-slate-400 dark:text-muted-foreground">
                             ({favouriteKeys.filter((key) =>
                               filteredItems.some(
                                 (i) => `${i.type}-${i.id}` === key
                               )
                             ).length})
                           </span>
-                          <span className="ml-auto text-[10px] font-medium text-teal-700 dark:text-teal-400">
+                          <span className="ml-auto text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
                             Shortcuts: 1–9, 0
                           </span>
                         </div>
                       )}
 
+                      {/* All Products Section Heading */}
                       {!isFavourite && previousWasFavourite && (
                         <>
-                          <div className="col-span-full my-2 border-t border-slate-300 dark:border-slate-800" />
+                          <div className="col-span-full my-2 border-t border-slate-300 dark:border-border" />
+
                           <div className="col-span-full py-1">
-                            <h3 className="text-sm font-bold text-slate-600 dark:text-slate-400">
+                            <h3 className="text-sm font-bold text-slate-600 dark:text-slate-300">
                               All Products & Services
                             </h3>
                           </div>
                         </>
                       )}
 
+                      {/* Product Card */}
                       <div
                         onClick={() => !isOutOfStock && addToCart(item)}
-                        className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 shadow-sm transition-all duration-150 ${isOutOfStock
-                          ? "cursor-not-allowed opacity-60 border-slate-200 dark:border-slate-800"
-                          : "cursor-pointer border-slate-200 dark:border-slate-800 hover:-translate-y-0.5 hover:border-teal-400 dark:hover:border-teal-500 hover:shadow-md hover:shadow-teal-900/10 dark:hover:shadow-teal-950/40"
+                        className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white dark:bg-card p-3.5 shadow-sm transition-all duration-150 ${isOutOfStock
+                          ? "cursor-not-allowed opacity-60 border-slate-200 dark:border-border"
+                          : "cursor-pointer border-slate-200 dark:border-border hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md"
                           } ${inCartQty > 0
-                            ? "ring-2 ring-teal-500/80 border-teal-500 dark:border-teal-500"
+                            ? "ring-2 ring-emerald-500/80 border-emerald-500"
                             : ""
                           }`}
                       >
-                        <div className={`flex flex-1 flex-col bg-teal-50/60 transition-colors dark:bg-teal-950/20 ${isOutOfStock ? "" : "group-hover:bg-teal-100/80 dark:group-hover:bg-teal-950/50"} ${imageMode ? "p-2.5" : "p-2.5 sm:p-3.5"}`}>
-                        {imageMode && (
-                          <div className="mb-2 flex h-28 items-center justify-center overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 sm:h-32">
-                            {item.imageUrl ? (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
-                                <Layers className="h-8 w-8" />
-                                <span className="text-[10px] font-medium">No photo</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
                         {/* Top Badges */}
-                        <div className="flex w-full min-w-0 items-center justify-between gap-1 sm:gap-2">
+                        <div className="flex w-full min-w-0 items-center justify-between gap-2">
 
                           {/* Category Badge */}
                           <span
-                            className="inline-flex min-w-0 max-w-[54%] items-center gap-1 rounded-md bg-teal-50 px-1.5 py-1 text-[9px] font-bold text-teal-800 ring-1 ring-inset ring-teal-100 dark:bg-teal-950/40 dark:text-teal-300 dark:ring-teal-900/60 sm:max-w-[70%] sm:px-2"
+                            className={`inline-flex min-w-0 max-w-[70%] items-center gap-1 rounded-md px-2 py-1 text-[9px] font-bold ${catStyle.bg} ${catStyle.text}`}
                           >
                             <span className="shrink-0">
-                              {renderCategoryIcon(itemCategoryIconName, "h-3 w-3")}
+                              {renderCategoryIcon(item.categoryType, "h-3 w-3")}
                             </span>
                             <span className="truncate">{item.category}</span>
                           </span>
@@ -2850,9 +2048,9 @@ export default function POSClient({
                               e.stopPropagation();
                               toggleFavourite(item);
                             }}
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition sm:h-6 sm:w-6 sm:rounded-md ${isFavourite
-                              ? "border-amber-300 dark:border-amber-600/70 bg-amber-50 dark:bg-amber-950/50 text-amber-500"
-                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-400 hover:border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 hover:text-amber-500"
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition ${isFavourite
+                              ? "border-amber-300 bg-amber-50 text-amber-500 dark:bg-amber-950/40"
+                              : "border-slate-200 dark:border-border bg-white dark:bg-muted/40 text-slate-400 hover:border-amber-300 hover:bg-amber-50 hover:text-amber-500"
                               }`}
                             title={
                               isFavourite
@@ -2880,7 +2078,7 @@ export default function POSClient({
                                 addToCart(item);
                               }}
                               disabled={isOutOfStock}
-                              className="hidden h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-teal-200 bg-teal-50 px-1.5 text-[10px] font-black text-teal-700 transition hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/40 sm:flex"
+                              className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md border border-emerald-200 bg-emerald-50 px-1.5 text-[10px] font-black text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                               title={`Add ${item.name} to cart (keyboard shortcut ${shortcutNumber === 10 ? "0" : shortcutNumber})`}
                               aria-label={`Add ${item.name} to cart using shortcut ${shortcutNumber}`}
                             >
@@ -2890,56 +2088,57 @@ export default function POSClient({
 
                           {/* In Cart Badge */}
                           {inCartQty > 0 && (
-                            <span className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-teal-600 px-1.5 py-1 text-[9px] font-bold text-white shadow-sm sm:px-2.5">
-                              <CheckCircle2 className="mr-0 h-3 w-3 sm:mr-1" />
-                              <span className="sm:hidden">{inCartQty}</span>
-                              <span className="hidden sm:inline">{inCartQty} in cart</span>
+                            <span className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-[9px] font-bold text-white shadow-sm">
+                              <CheckCircle2 className="mr-1 h-3 w-3" />
+                              {inCartQty} in cart
                             </span>
                           )}
                         </div>
 
                         {/* Product Name & Code */}
-                        <div className="mt-2 sm:mt-3">
-                          <h4 className="line-clamp-2 text-base font-bold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-400 sm:text-lg">
+                        <div className="mt-3">
+                          <h4 className="line-clamp-2 text-base font-bold leading-snug text-slate-900 dark:text-foreground group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
                             {item.name}
                           </h4>
 
                           {item.brand?.trim() && (
-                            <p className="mt-1 truncate text-[11px] font-bold text-teal-700 dark:text-teal-400">
+                            <p className="mt-1 text-[11px] font-bold text-blue-600 dark:text-blue-400">
                               {item.brand}
                             </p>
                           )}
 
-                          <div className="mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                            <span className="min-w-0 flex-1 truncate">{item.code}</span>
-                            {item.type === "PRODUCT" && item.stock !== null && (
-                              <>
-                                <span className="shrink-0">•</span>
-                                <span className={`shrink-0 ${isOutOfStock
-                                  ? "font-bold text-rose-600 dark:text-rose-400"
-                                  : isLowStock
-                                    ? "font-medium text-amber-600 dark:text-amber-400"
-                                    : "text-slate-400 dark:text-slate-500"
-                                  }`}>
-                                  {isOutOfStock
-                                    ? "Out of stock"
-                                    : isLowStock
-                                      ? `Low: ${item.stock}`
-                                      : `Stock: ${item.stock}`}
-                                </span>
-                              </>
-                            )}
+                          <div className="mt-1 flex items-center gap-2 text-[10px] font-medium text-slate-400 dark:text-muted-foreground">
+                            <span>{item.code}</span>
+                            {item.unit && <span>• {item.unit}</span>}
                           </div>
                         </div>
-                        </div>
+
+                        {/* Stock Info */}
+                        {item.type === "PRODUCT" && item.stock !== null && (
+                          <div className="mt-2 text-[10px]">
+                            {isOutOfStock ? (
+                              <span className="font-bold text-rose-600 dark:text-rose-400">
+                                Out of stock
+                              </span>
+                            ) : isLowStock ? (
+                              <span className="font-medium text-amber-600 dark:text-amber-400">
+                                Low stock: {item.stock} {item.unit}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 dark:text-muted-foreground">
+                                Stock: {item.stock} {item.unit}
+                              </span>
+                            )}
+                          </div>
+                        )}
 
                         {/* Price and Add Button */}
-                        <div className={`mt-auto flex items-center justify-between border-t border-slate-100 pt-2.5 dark:border-slate-800 ${imageMode ? "mx-2 mb-2 sm:mx-2.5 sm:mb-2.5" : "mx-2 mb-2 sm:mx-3.5 sm:mb-3.5"}`}>
+                        <div className="mt-3 flex items-center justify-between border-t border-slate-100 dark:border-border/60 pt-2.5">
                           <div>
-                            <p className="text-xs font-black text-slate-900 dark:text-slate-100">
+                            <p className="text-xs font-black text-slate-900 dark:text-foreground">
                               {formatRs(item.price)}
                             </p>
-                            <p className="text-[9px] text-slate-400 dark:text-slate-500">
+                            <p className="text-[9px] text-slate-400 dark:text-muted-foreground">
                               per {item.unit}
                             </p>
                           </div>
@@ -2952,10 +2151,10 @@ export default function POSClient({
                                 e.stopPropagation();
                                 openPriceEditModal(item);
                               }}
-                              className="flex h-9 w-9 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2 text-[10px] font-bold text-slate-700 shadow-2xs transition hover:border-teal-500 hover:bg-teal-50 hover:text-teal-800 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-teal-950/40 dark:hover:text-teal-300 sm:h-8 sm:w-auto sm:justify-start"
+                              className="flex h-8 items-center gap-1 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-muted/40 px-2 text-[10px] font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-800 dark:hover:text-emerald-300 disabled:opacity-40"
                               title="Edit unit price for this product before selling"
                             >
-                              <Pencil className="h-3 w-3 text-teal-600 dark:text-teal-400" />
+                              <Pencil className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                               <span className="hidden sm:inline">Price</span>
                             </button>
 
@@ -2966,9 +2165,9 @@ export default function POSClient({
                                 e.stopPropagation();
                                 addToCart(item);
                               }}
-                              className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-sm transition sm:h-8 sm:w-8 ${isOutOfStock
-                                ? "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed"
-                                : "bg-teal-500 text-white hover:bg-teal-600 active:scale-95"
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl shadow-sm transition ${isOutOfStock
+                                ? "bg-slate-200 dark:bg-muted text-slate-400 cursor-not-allowed"
+                                : "bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95"
                                 }`}
                               title="Add to order"
                             >
@@ -2983,65 +2182,38 @@ export default function POSClient({
                 })}
               </div>
             )}
-            {!loading && itemsHasMore && (
-              <div className="flex justify-center py-5">
-                <button
-                  type="button"
-                  onClick={() => void loadItems(itemsPage + 1, true)}
-                  disabled={loadingMoreItems}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50"
-                >
-                  {loadingMoreItems ? "Loading…" : "Load more items"}
-                </button>
-              </div>
-            )}
           </div>
         </section>
 
         {/* ================================================= */}
         {/* RIGHT COLUMN: CURRENT ORDER & BILL SUMMARY */}
         {/* ================================================= */}
-        <aside className="hidden lg:flex w-80 shrink-0 flex-col border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 sm:w-96 lg:w-[410px]">
+        <aside className="hidden lg:flex w-80 shrink-0 flex-col border-l border-slate-200 dark:border-border bg-white dark:bg-card sm:w-96 lg:w-[410px]">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4 py-3.5">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 dark:border-border px-4 py-3.5">
             <div className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5 text-slate-800 dark:text-slate-200" />
-              <h2 className="text-sm font-black text-slate-900 dark:text-slate-100">Current Order</h2>
-              <span className="rounded-full bg-teal-100 dark:bg-teal-950/70 px-2 py-0.5 text-[10px] font-black text-teal-800 dark:text-teal-300">
+              <ShoppingCart className="h-5 w-5 text-slate-800 dark:text-foreground" />
+              <h2 className="text-sm font-black text-slate-900 dark:text-foreground">Current Order</h2>
+              <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-black text-emerald-800 dark:text-emerald-300">
                 {totalItemsCount} items
               </span>
             </div>
 
             {cart.length > 0 && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHoldNoteInput("");
-                    setIsHoldConfirmModalOpen(true);
-                  }}
-                  className="flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-2 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition shadow-2xs"
-                  title="Hold this order"
-                >
-                  <PauseCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>Hold</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={clearCart}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 ml-1"
-                  title="Clear current cart"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Clear</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={clearCart}
+                className="flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-700"
+                title="Clear current cart"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Clear</span>
+              </button>
             )}
           </div>
 
           {/* Customer Selection Bar */}
-          <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-3">
+          <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 dark:border-border/60 bg-slate-50/60 dark:bg-muted/30 p-3">
             <div
               className="relative flex-1"
               onBlur={(event) => {
@@ -3055,7 +2227,7 @@ export default function POSClient({
                 }
               }}
             >
-              <UserRound className="absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+              <UserRound className="absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-muted-foreground" />
 
               <input
                 type="text"
@@ -3067,38 +2239,38 @@ export default function POSClient({
                 onFocus={() => setIsCustomerDropdownOpen(true)}
                 placeholder={selectedCustomerName}
                 autoComplete="off"
-                className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none transition placeholder:text-slate-700 dark:placeholder:text-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-100 dark:focus:ring-teal-900/40"
+                className="h-9 w-full rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card pl-8 pr-8 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none transition placeholder:text-slate-700 dark:placeholder:text-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/40"
               />
 
               {customerSearch ? (
                 <button
                   type="button"
                   onClick={() => setCustomerSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-muted-foreground hover:text-slate-600 dark:hover:text-slate-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               ) : (
-                <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                <Search className="absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-muted-foreground" />
               )}
 
               {isCustomerDropdownOpen && (
-                <div className="absolute left-0 top-full z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-1 shadow-xl">
+                <div className="absolute left-0 top-full z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-card py-1 shadow-xl">
 
                   {/* Walk-in Customer */}
                   <button
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => handleCustomerSelect(null)}
-                    className={`w-full px-3 py-2 text-left text-xs transition hover:bg-teal-50 dark:hover:bg-slate-700 ${selectedCustomerId === null
-                      ? "bg-teal-50 dark:bg-teal-950/60 font-bold text-teal-700 dark:text-teal-300"
-                      : "text-slate-700 dark:text-slate-200"
+                    className={`w-full px-3 py-2 text-left text-xs transition hover:bg-emerald-50 dark:hover:bg-emerald-950/30 ${selectedCustomerId === null
+                        ? "bg-emerald-50 dark:bg-emerald-950/40 font-bold text-emerald-700 dark:text-emerald-300"
+                        : "text-slate-700 dark:text-slate-200"
                       }`}
                   >
                     Walk-in Customer
                   </button>
 
-                  <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+                  <div className="my-1 border-t border-slate-100 dark:border-border" />
 
                   {/* Filtered Customers */}
                   {filteredCustomers.length > 0 ? (
@@ -3108,45 +2280,33 @@ export default function POSClient({
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleCustomerSelect(customer.id)}
-                        className={`w-full px-3 py-2 text-left text-xs transition hover:bg-teal-50 dark:hover:bg-slate-700 ${selectedCustomerId === customer.id
-                          ? "bg-teal-50 dark:bg-teal-950/60 font-bold text-teal-700 dark:text-teal-300"
-                          : "text-slate-700 dark:text-slate-200"
+                        className={`w-full px-3 py-2 text-left text-xs transition hover:bg-emerald-50 dark:hover:bg-emerald-950/30 ${selectedCustomerId === customer.id
+                            ? "bg-emerald-50 dark:bg-emerald-950/40 font-bold text-emerald-700 dark:text-emerald-300"
+                            : "text-slate-700 dark:text-slate-200"
                           }`}
                       >
                         <span className="block font-semibold">
                           {customer.name}
                         </span>
 
-                        <span className="mt-0.5 block text-[10px] text-slate-400 dark:text-slate-500">
+                        <span className="mt-0.5 block text-[10px] text-slate-400 dark:text-muted-foreground">
                           {customer.code}
                           {customer.phone ? ` • ${customer.phone}` : ""}
                         </span>
                       </button>
                     ))
                   ) : (
-                    <p className="px-3 py-4 text-center text-xs text-slate-400 dark:text-slate-500">
+                    <p className="px-3 py-4 text-center text-xs text-slate-400 dark:text-muted-foreground">
                       No customers found
                     </p>
-                  )}
-                  {customersHasMore && (
-                    <button
-                      type="button"
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => void loadCustomers(customerSearch, customersPage + 1, true)}
-                      disabled={loadingMoreCustomers}
-                      className="w-full border-t border-slate-100 dark:border-slate-700 px-3 py-2 text-xs font-bold text-teal-700 dark:text-teal-300 disabled:opacity-50"
-                    >
-                      {loadingMoreCustomers ? "Loading…" : "Load more customers"}
-                    </button>
                   )}
                 </div>
               )}
             </div>
-
             <button
               type="button"
               onClick={() => setIsNewCustomerModalOpen(true)}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-teal-300 dark:hover:border-teal-600 hover:bg-teal-50 dark:hover:bg-slate-700 hover:text-teal-700 dark:hover:text-teal-300"
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card px-3 text-xs font-bold text-slate-700 dark:text-slate-300 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300"
               title="Add New Customer"
             >
               <UserPlus className="h-3.5 w-3.5" />
@@ -3155,36 +2315,30 @@ export default function POSClient({
           </div>
 
           {/* Cart Items List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-border/60">
             {cart.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-muted text-slate-300 dark:text-muted-foreground">
                   <ShoppingCart className="h-7 w-7" />
                 </div>
-                <h3 className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">
+                <h3 className="mt-3 text-sm font-bold text-slate-700 dark:text-foreground">
                   Cart is empty
                 </h3>
-                <p className="mt-1 text-xs text-slate-400 dark:text-slate-500 max-w-[200px]">
+                <p className="mt-1 text-xs text-slate-400 dark:text-muted-foreground max-w-[200px]">
                   Select products from any category to build the customer&apos;s bill.
                 </p>
               </div>
             ) : (
-              cart.map((item, index) => {
+              cart.map((item) => {
                 const itemKey = `${item.type}-${item.id}`;
                 const isEditingThisPrice = editingPriceKey === itemKey;
 
                 return (
-                  <div
-                    key={itemKey}
-                    className={`p-3.5 transition-colors ${index % 2 === 0
-                      ? "bg-white dark:bg-slate-900/40"
-                      : "bg-teal-50/60 dark:bg-teal-950/25"
-                      } hover:bg-teal-100/70 dark:hover:bg-teal-900/40`}
-                  >
+                  <div key={itemKey} className="p-3.5 hover:bg-slate-50/50 dark:hover:bg-muted/30">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                          <p className="truncate text-xs font-bold text-slate-900 dark:text-foreground">
                             {item.name}
                           </p>
 
@@ -3194,14 +2348,81 @@ export default function POSClient({
                             </p>
                           )}
                         </div>
+                        {/* Inline Unit Price Editor */}
+                        {isEditingThisPrice ? (
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-slate-500 dark:text-muted-foreground">Rs.</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              autoFocus
+                              value={editPriceValue}
+                              onChange={(e) => setEditPriceValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleSavePrice(item);
+                                if (e.key === "Escape") setEditingPriceKey(null);
+                              }}
+                              className="h-6 w-20 rounded border border-emerald-400 bg-white dark:bg-card px-1.5 text-xs font-bold text-slate-900 dark:text-foreground focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleSavePrice(item)}
+                              className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingPriceKey(null)}
+                              className="rounded bg-slate-200 dark:bg-muted px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-accent"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openPriceEditModal(item)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-card px-2 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300 transition shadow-2xs"
+                              title="Click to edit unit price for this product"
+                            >
+                              <span className={item.originalPrice !== undefined && item.price !== item.originalPrice ? "text-emerald-700 dark:text-emerald-400 font-black" : ""}>
+                                {formatRs(item.price)}
+                              </span>
+                              <span className="text-[10px] text-slate-400 dark:text-muted-foreground font-normal">/ {item.unit}</span>
+                              <Pencil className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400" />
+                            </button>
+
+                            {item.originalPrice !== undefined && item.price !== item.originalPrice ? (
+                              <div className="flex items-center gap-1">
+                                <span className="text-[10px] line-through text-slate-400 dark:text-muted-foreground">{formatRs(item.originalPrice)}</span>
+                                <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.2 text-[9px] font-black text-amber-800 dark:text-amber-300">
+                                  Custom Price
+                                </span>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openPriceEditModal(item)}
+                                className="rounded bg-slate-100 dark:bg-muted px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/40 transition"
+                                title="Edit unit price"
+                              >
+                                Edit Price
+                              </button>
+                            )}
+                          </div>
+                        )}
+
                         {/* Warranty Selector */}
                         {item.type === "PRODUCT" &&
                           item.warrantyEnabled && (
                             <div className="mt-1.5 flex items-center gap-1.5">
                               <ShieldCheck
                                 className={`h-3.5 w-3.5 shrink-0 ${(item.warrantyMonths ?? 0) > 0
-                                  ? "text-teal-600 dark:text-teal-400"
-                                  : "text-slate-400 dark:text-slate-500"
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-slate-400 dark:text-muted-foreground"
                                   }`}
                               />
                               <select
@@ -3210,8 +2431,8 @@ export default function POSClient({
                                   updateItemWarranty(item, Number(e.target.value))
                                 }
                                 className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold outline-none cursor-pointer transition ${(item.warrantyMonths ?? 0) > 0
-                                  ? "border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-extrabold"
-                                  : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"
+                                  ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold"
+                                  : "border-slate-200 dark:border-border bg-white dark:bg-card text-slate-500 dark:text-slate-300 hover:border-slate-300"
                                   }`}
                                 title="Set product warranty duration"
                               >
@@ -3232,67 +2453,19 @@ export default function POSClient({
                       <button
                         type="button"
                         onClick={() => removeItem(item)}
-                        className="text-slate-300 dark:text-slate-600 transition hover:text-rose-500 dark:hover:text-rose-400"
+                        className="text-slate-300 dark:text-slate-500 transition hover:text-rose-500 dark:hover:text-rose-400"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
 
-                    {/* Unit Price, Quantity & Line Total */}
-                    <div className="mt-2.5 flex w-full min-w-0 flex-nowrap items-center justify-between gap-1.5">
-                      {isEditingThisPrice ? (
-                        <div className="flex min-w-0 shrink items-center gap-1">
-                          <span className="shrink-0 text-[10px] font-bold text-slate-500 dark:text-slate-400">Rs.</span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            autoFocus
-                            value={editPriceValue}
-                            onChange={(e) => setEditPriceValue(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") handleSavePrice(item);
-                              if (e.key === "Escape") setEditingPriceKey(null);
-                            }}
-                            className="h-7 w-16 min-w-0 rounded border border-teal-400 dark:border-teal-500 bg-white dark:bg-slate-800 px-1 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleSavePrice(item)}
-                            className="rounded bg-teal-600 px-1.5 py-1 text-[9px] font-bold text-white hover:bg-teal-700"
-                            aria-label="Save item price"
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingPriceKey(null)}
-                            className="rounded bg-slate-200 dark:bg-slate-700 p-1 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600"
-                            aria-label="Cancel price edit"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => openPriceEditModal(item)}
-                          className="inline-flex min-w-0 shrink items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-1.5 py-1 text-[11px] font-bold text-slate-800 dark:text-slate-200 hover:border-teal-500 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-700 dark:hover:text-teal-300 transition shadow-2xs sm:gap-1.5 sm:px-2 sm:text-xs"
-                          title="Click to edit unit price for this product"
-                        >
-                          <span className={`truncate ${item.originalPrice !== undefined && item.price !== item.originalPrice ? "text-teal-700 dark:text-teal-400 font-black" : ""}`}>
-                            {formatRs(item.price)}
-                          </span>
-                          <span className="hidden shrink-0 text-[10px] font-normal text-slate-400 dark:text-slate-500 sm:inline">/ {item.unit}</span>
-                          <Pencil className="h-2.5 w-2.5 shrink-0 text-teal-600 dark:text-teal-400" />
-                        </button>
-                      )}
-
-                      <div className="flex shrink-0 items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
+                    {/* Quantity Stepper & Line Total */}
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <div className="flex items-center rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/40 shadow-sm">
                         <button
                           type="button"
                           onClick={() => decreaseQuantity(item)}
-                          className="flex h-7 w-6 items-center justify-center text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700 sm:w-7"
+                          className="flex h-7 w-7 items-center justify-center text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-muted"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -3306,31 +2479,22 @@ export default function POSClient({
                             const val = parseInt(e.target.value, 10);
                             updateQuantity(item, isNaN(val) ? 1 : val);
                           }}
-                          className="h-7 w-9 border-x border-slate-200 dark:border-slate-700 bg-transparent text-center text-xs font-black text-slate-800 dark:text-slate-100 focus:outline-none sm:w-12"
+                          className="h-7 w-12 border-x border-slate-200 dark:border-border text-center text-xs font-black text-slate-800 dark:text-foreground bg-transparent focus:outline-none"
                         />
 
                         <button
                           type="button"
                           onClick={() => increaseQuantity(item)}
-                          className="flex h-7 w-6 items-center justify-center text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-slate-700 sm:w-7"
+                          className="flex h-7 w-7 items-center justify-center text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-muted"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
                       </div>
 
-                      <p className="shrink-0 whitespace-nowrap text-[11px] font-black text-slate-900 dark:text-slate-100 sm:text-xs">
+                      <p className="text-xs font-black text-slate-900 dark:text-foreground">
                         {formatRs(item.price * item.quantity)}
                       </p>
                     </div>
-
-                    {item.originalPrice !== undefined && item.price !== item.originalPrice && (
-                      <div className="mt-1 flex items-center gap-1">
-                        <span className="text-[10px] line-through text-slate-400 dark:text-slate-500">{formatRs(item.originalPrice)}</span>
-                        <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.2 text-[9px] font-black text-amber-800 dark:text-amber-300">
-                          Custom Price
-                        </span>
-                      </div>
-                    )}
                   </div>
                 );
               })
@@ -3340,14 +2504,14 @@ export default function POSClient({
           {/* ================================================= */}
           {/* CART BILL TOTALS & CHECKOUT BUTTON */}
           {/* ================================================= */}
-          <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/90 p-4">
+          <div className="shrink-0 border-t border-slate-200 dark:border-border bg-slate-50/80 dark:bg-muted/30 p-4">
             {/* Discount Input */}
             <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-slate-600 dark:text-muted-foreground">
                 Discount (Rs.)
               </span>
               <div className="relative w-32">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 dark:text-slate-500">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 dark:text-muted-foreground">
                   Rs.
                 </span>
                 <input
@@ -3357,16 +2521,16 @@ export default function POSClient({
                   value={discountInput}
                   onChange={(e) => setDiscountInput(e.target.value)}
                   placeholder="0.00"
-                  className="h-8 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-7 pr-2 text-right text-xs font-bold text-slate-900 dark:text-slate-100 focus:border-teal-500 focus:outline-none"
+                  className="h-8 w-full rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-card pl-7 pr-2 text-right text-xs font-bold text-slate-900 dark:text-foreground focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Price Calculations */}
-            <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+            <div className="space-y-1.5 text-xs text-slate-600 dark:text-muted-foreground">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
+                <span className="font-semibold text-slate-800 dark:text-foreground">
                   {formatRs(subtotal)}
                 </span>
               </div>
@@ -3374,7 +2538,7 @@ export default function POSClient({
               {taxTotal > 0 && (
                 <div className="flex justify-between">
                   <span>Tax</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-semibold text-slate-800 dark:text-foreground">
                     {formatRs(taxTotal)}
                   </span>
                 </div>
@@ -3387,13 +2551,13 @@ export default function POSClient({
                 </div>
               )}
 
-              <div className="border-t border-dashed border-slate-200 dark:border-slate-800 pt-2" />
+              <div className="border-t border-dashed border-slate-200 dark:border-border pt-2" />
 
               <div className="flex items-center justify-between">
-                <span className="text-sm font-black text-slate-900 dark:text-slate-100">
+                <span className="text-sm font-black text-slate-900 dark:text-foreground">
                   Total Payable
                 </span>
-                <span className="text-xl font-black text-slate-900 dark:text-white">
+                <span className="text-xl font-black text-slate-900 dark:text-foreground">
                   {formatRs(total)}
                 </span>
               </div>
@@ -3404,7 +2568,7 @@ export default function POSClient({
               type="button"
               disabled={cart.length === 0}
               onClick={openPaymentModal}
-              className="mt-4 flex h-12 w-full items-center justify-between rounded-xl bg-teal-600 px-4 text-white shadow-lg shadow-teal-600/25 transition hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:shadow-none"
+              className="mt-4 flex h-12 w-full items-center justify-between rounded-xl bg-emerald-600 px-4 text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:shadow-none"
             >
               <div className="flex items-center gap-2">
                 <Banknote className="h-5 w-5" />
@@ -3424,25 +2588,22 @@ export default function POSClient({
       {/* ================================================= */}
       {/* MOBILE STICKY FLOATING CART BAR (Screens < lg) */}
       {/* ================================================= */}
-      <div
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 p-3 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 lg:hidden"
-        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
-      >
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 dark:border-border bg-white/95 dark:bg-card/95 p-3 shadow-2xl backdrop-blur-md">
         <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
           <div className="flex items-center gap-2.5">
             <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 dark:bg-slate-800 text-white shadow-sm">
               <ShoppingCart className="h-5 w-5" />
               {totalItemsCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-teal-500 text-[10px] font-black text-white">
+                <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
                   {totalItemsCount}
                 </span>
               )}
             </div>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-muted-foreground">
                 {totalItemsCount} item{totalItemsCount === 1 ? "" : "s"}
               </div>
-              <div className="text-sm font-black text-slate-900 dark:text-slate-100">
+              <div className="text-sm font-black text-slate-900 dark:text-foreground">
                 {formatRs(total)}
               </div>
             </div>
@@ -3451,7 +2612,7 @@ export default function POSClient({
           <button
             type="button"
             onClick={() => setIsMobileCartOpen(true)}
-            className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-teal-600 px-3 text-xs font-black text-white shadow-md shadow-teal-600/30 hover:bg-teal-700 active:scale-95 sm:gap-2 sm:px-4"
+            className="flex h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-black text-white shadow-md shadow-emerald-600/30 hover:bg-emerald-700 active:scale-95"
           >
             <span>View Cart ({totalItemsCount})</span>
             <ArrowRight className="h-4 w-4" />
@@ -3463,14 +2624,14 @@ export default function POSClient({
       {/* MOBILE SLIDE-OVER CART DRAWER (Screens < lg) */}
       {/* ================================================= */}
       {isMobileCartOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex justify-end bg-slate-900/60 dark:bg-black/70 backdrop-blur-sm animate-in fade-in">
-          <div className="relative flex h-dvh w-full max-w-md flex-col bg-white shadow-2xl animate-in slide-in-from-right dark:bg-slate-900">
+        <div className="lg:hidden fixed inset-0 z-50 flex justify-end bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
+          <div className="relative flex h-full w-full max-w-md flex-col bg-white dark:bg-card border-l border-slate-200 dark:border-border shadow-2xl animate-in slide-in-from-right">
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 dark:border-slate-800 px-4 py-3.5">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 dark:border-border px-4 py-3.5">
               <div className="flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5 text-slate-800 dark:text-slate-200" />
-                <h2 className="text-sm font-black text-slate-900 dark:text-slate-100">Current Order</h2>
-                <span className="rounded-full bg-teal-100 dark:bg-teal-950/70 px-2 py-0.5 text-[10px] font-black text-teal-800 dark:text-teal-300">
+                <ShoppingCart className="h-5 w-5 text-slate-800 dark:text-foreground" />
+                <h2 className="text-sm font-black text-slate-900 dark:text-foreground">Current Order</h2>
+                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-black text-emerald-800 dark:text-emerald-300">
                   {totalItemsCount} items
                 </span>
               </div>
@@ -3480,7 +2641,7 @@ export default function POSClient({
                   <button
                     type="button"
                     onClick={clearCart}
-                    className="flex items-center gap-1 text-[11px] font-semibold text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 mr-2"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-rose-500 hover:text-rose-700 mr-2"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Clear</span>
@@ -3489,7 +2650,7 @@ export default function POSClient({
                 <button
                   type="button"
                   onClick={() => setIsMobileCartOpen(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-muted hover:text-slate-600 dark:hover:text-foreground"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -3497,16 +2658,16 @@ export default function POSClient({
             </div>
 
             {/* Customer Selection Bar */}
-            <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-3">
+            <div className="flex shrink-0 items-center gap-2 border-b border-slate-100 dark:border-border/60 bg-slate-50/60 dark:bg-muted/30 p-3">
               <div className="relative flex-1">
-                <UserRound className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                <UserRound className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-muted-foreground" />
                 <select
                   value={selectedCustomerId ?? ""}
                   onChange={(e) => {
                     const val = e.target.value;
                     setSelectedCustomerId(val ? Number(val) : null);
                   }}
-                  className="h-9 w-full appearance-none rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-7 text-xs font-semibold text-slate-700 dark:text-slate-200 transition focus:border-teal-500 focus:outline-none"
+                  className="h-9 w-full appearance-none rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card pl-8 pr-7 text-xs font-semibold text-slate-700 dark:text-slate-200 transition focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="">Walk-in Customer</option>
                   {customers.map((c) => (
@@ -3520,7 +2681,7 @@ export default function POSClient({
               <button
                 type="button"
                 onClick={() => setIsNewCustomerModalOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-teal-300 dark:hover:border-teal-600 hover:bg-teal-50 dark:hover:bg-slate-700 hover:text-teal-700 dark:hover:text-teal-300"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card px-3 text-xs font-bold text-slate-700 dark:text-slate-300 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>New</span>
@@ -3528,34 +2689,28 @@ export default function POSClient({
             </div>
 
             {/* Cart Items List */}
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-border/60">
               {cart.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-muted text-slate-300 dark:text-muted-foreground">
                     <ShoppingCart className="h-7 w-7" />
                   </div>
-                  <h3 className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-300">Cart is empty</h3>
-                  <p className="mt-1 text-xs text-slate-400 dark:text-slate-500 max-w-[200px]">
+                  <h3 className="mt-3 text-sm font-bold text-slate-700 dark:text-foreground">Cart is empty</h3>
+                  <p className="mt-1 text-xs text-slate-400 dark:text-muted-foreground max-w-[200px]">
                     Select products from any category to build the customer&apos;s bill.
                   </p>
                 </div>
               ) : (
-                cart.map((item, index) => {
+                cart.map((item) => {
                   const itemKey = `${item.type}-${item.id}`;
                   const isEditingThisPrice = editingPriceKey === itemKey;
 
                   return (
-                    <div
-                      key={itemKey}
-                      className={`p-3.5 transition-colors ${index % 2 === 0
-                        ? "bg-white dark:bg-slate-900/40"
-                        : "bg-teal-50/60 dark:bg-teal-950/25"
-                        } hover:bg-teal-100/70 dark:hover:bg-teal-900/40`}
-                    >
+                    <div key={itemKey} className="p-3.5 hover:bg-slate-50/50 dark:hover:bg-muted/30">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                            <p className="truncate text-xs font-bold text-slate-900 dark:text-foreground">
                               {item.name}
                             </p>
 
@@ -3569,7 +2724,7 @@ export default function POSClient({
                           {/* Editable unit price */}
                           {isEditingThisPrice ? (
                             <div className="mt-1.5 flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">Rs.</span>
+                              <span className="text-[10px] font-bold text-slate-500 dark:text-muted-foreground">Rs.</span>
                               <input
                                 type="number"
                                 min="0"
@@ -3581,19 +2736,19 @@ export default function POSClient({
                                   if (e.key === "Enter") handleSavePrice(item);
                                   if (e.key === "Escape") setEditingPriceKey(null);
                                 }}
-                                className="h-6 w-20 rounded border border-teal-400 dark:border-teal-500 bg-white dark:bg-slate-800 px-1.5 text-xs font-bold text-slate-900 dark:text-slate-100 focus:outline-none"
+                                className="h-6 w-20 rounded border border-emerald-400 bg-white dark:bg-card px-1.5 text-xs font-bold text-slate-900 dark:text-foreground focus:outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleSavePrice(item)}
-                                className="rounded bg-teal-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-teal-700"
+                                className="rounded bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
                               >
                                 Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingPriceKey(null)}
-                                className="rounded bg-slate-200 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600"
+                                className="rounded bg-slate-200 dark:bg-muted px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-accent"
                               >
                                 Cancel
                               </button>
@@ -3603,19 +2758,19 @@ export default function POSClient({
                               <button
                                 type="button"
                                 onClick={() => openPriceEditModal(item)}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-teal-500 hover:bg-teal-50 dark:hover:bg-teal-950/40 hover:text-teal-700 dark:hover:text-teal-300 transition shadow-2xs"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-card px-2 py-0.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300 transition shadow-2xs"
                                 title="Click to edit unit price for this product"
                               >
-                                <span className={item.originalPrice !== undefined && item.price !== item.originalPrice ? "text-teal-700 dark:text-teal-400 font-black" : ""}>
+                                <span className={item.originalPrice !== undefined && item.price !== item.originalPrice ? "text-emerald-700 dark:text-emerald-400 font-black" : ""}>
                                   {formatRs(item.price)}
                                 </span>
-                                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-normal">/ {item.unit}</span>
-                                <Pencil className="h-2.5 w-2.5 text-teal-600 dark:text-teal-400" />
+                                <span className="text-[10px] text-slate-400 dark:text-muted-foreground font-normal">/ {item.unit}</span>
+                                <Pencil className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400" />
                               </button>
 
                               {item.originalPrice !== undefined && item.price !== item.originalPrice ? (
                                 <div className="flex items-center gap-1">
-                                  <span className="text-[10px] line-through text-slate-400 dark:text-slate-500">{formatRs(item.originalPrice)}</span>
+                                  <span className="text-[10px] line-through text-slate-400 dark:text-muted-foreground">{formatRs(item.originalPrice)}</span>
                                   <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.2 text-[9px] font-black text-amber-800 dark:text-amber-300">
                                     Custom Price
                                   </span>
@@ -3624,7 +2779,7 @@ export default function POSClient({
                                 <button
                                   type="button"
                                   onClick={() => openPriceEditModal(item)}
-                                  className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 dark:text-teal-400 hover:bg-teal-100 dark:hover:bg-teal-950/60 transition"
+                                  className="rounded bg-slate-100 dark:bg-muted px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/40 transition"
                                   title="Edit unit price"
                                 >
                                   Edit Price
@@ -3639,8 +2794,8 @@ export default function POSClient({
                               <div className="mt-1.5 flex items-center gap-1.5">
                                 <ShieldCheck
                                   className={`h-3.5 w-3.5 shrink-0 ${(item.warrantyMonths ?? 0) > 0
-                                    ? "text-teal-600 dark:text-teal-400"
-                                    : "text-slate-400 dark:text-slate-500"
+                                    ? "text-emerald-600 dark:text-emerald-400"
+                                    : "text-slate-400 dark:text-muted-foreground"
                                     }`}
                                 />
                                 <select
@@ -3649,8 +2804,8 @@ export default function POSClient({
                                     updateItemWarranty(item, Number(e.target.value))
                                   }
                                   className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold outline-none cursor-pointer transition ${(item.warrantyMonths ?? 0) > 0
-                                    ? "border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-extrabold"
-                                    : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600"
+                                    ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-extrabold"
+                                    : "border-slate-200 dark:border-border bg-white dark:bg-card text-slate-500 dark:text-slate-300 hover:border-slate-300"
                                     }`}
                                   title="Set product warranty duration"
                                 >
@@ -3671,7 +2826,7 @@ export default function POSClient({
                         <button
                           type="button"
                           onClick={() => removeItem(item)}
-                          className="text-slate-300 dark:text-slate-600 transition hover:text-rose-500 dark:hover:text-rose-400"
+                          className="text-slate-300 dark:text-slate-500 transition hover:text-rose-500 dark:hover:text-rose-400"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -3679,11 +2834,11 @@ export default function POSClient({
 
                       {/* Quantity Stepper & Line Total */}
                       <div className="mt-2.5 flex items-center justify-between">
-                        <div className="flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
+                        <div className="flex items-center rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/40 shadow-sm">
                           <button
                             type="button"
                             onClick={() => decreaseQuantity(item)}
-                            className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                            className="flex h-7 w-7 items-center justify-center text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-muted"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
@@ -3697,19 +2852,19 @@ export default function POSClient({
                               const val = parseInt(e.target.value, 10);
                               updateQuantity(item, isNaN(val) ? 1 : val);
                             }}
-                            className="h-9 w-14 border-x border-slate-200 bg-transparent text-center text-xs font-black text-slate-800 focus:outline-none dark:border-slate-700 dark:text-slate-100"
+                            className="h-7 w-12 border-x border-slate-200 dark:border-border text-center text-xs font-black text-slate-800 dark:text-foreground bg-transparent focus:outline-none"
                           />
 
                           <button
                             type="button"
                             onClick={() => increaseQuantity(item)}
-                            className="flex h-9 w-9 items-center justify-center text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                            className="flex h-7 w-7 items-center justify-center text-slate-600 dark:text-slate-300 transition hover:bg-slate-100 dark:hover:bg-muted"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
                         </div>
 
-                        <p className="text-xs font-black text-slate-900 dark:text-slate-100">
+                        <p className="text-xs font-black text-slate-900 dark:text-foreground">
                           {formatRs(item.price * item.quantity)}
                         </p>
                       </div>
@@ -3720,11 +2875,11 @@ export default function POSClient({
             </div>
 
             {/* Totals & Checkout Button */}
-            <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 p-4">
+            <div className="shrink-0 border-t border-slate-200 dark:border-border bg-slate-50/90 dark:bg-muted/30 p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Discount (Rs.)</span>
+                <span className="text-xs font-semibold text-slate-600 dark:text-muted-foreground">Discount (Rs.)</span>
                 <div className="relative w-32">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 dark:text-slate-500">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 dark:text-muted-foreground">
                     Rs.
                   </span>
                   <input
@@ -3734,20 +2889,20 @@ export default function POSClient({
                     value={discountInput}
                     onChange={(e) => setDiscountInput(e.target.value)}
                     placeholder="0.00"
-                    className="h-8 w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-7 pr-2 text-right text-xs font-bold text-slate-900 dark:text-slate-100 focus:border-teal-500 focus:outline-none"
+                    className="h-8 w-full rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-card pl-7 pr-2 text-right text-xs font-bold text-slate-900 dark:text-foreground focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
+              <div className="space-y-1 text-xs text-slate-600 dark:text-muted-foreground">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">{formatRs(subtotal)}</span>
+                  <span className="font-semibold text-slate-800 dark:text-foreground">{formatRs(subtotal)}</span>
                 </div>
                 {taxTotal > 0 && (
                   <div className="flex justify-between">
                     <span>Tax</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">{formatRs(taxTotal)}</span>
+                    <span className="font-semibold text-slate-800 dark:text-foreground">{formatRs(taxTotal)}</span>
                   </div>
                 )}
                 {discountAmount > 0 && (
@@ -3756,10 +2911,10 @@ export default function POSClient({
                     <span>- {formatRs(discountAmount)}</span>
                   </div>
                 )}
-                <div className="border-t border-dashed border-slate-200 dark:border-slate-800 pt-1.5" />
+                <div className="border-t border-dashed border-slate-200 dark:border-border pt-1.5" />
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-black text-slate-900 dark:text-slate-100">Total Payable</span>
-                  <span className="text-xl font-black text-slate-900 dark:text-white">{formatRs(total)}</span>
+                  <span className="text-sm font-black text-slate-900 dark:text-foreground">Total Payable</span>
+                  <span className="text-xl font-black text-slate-900 dark:text-foreground">{formatRs(total)}</span>
                 </div>
               </div>
 
@@ -3767,7 +2922,7 @@ export default function POSClient({
                 type="button"
                 disabled={cart.length === 0}
                 onClick={openPaymentModal}
-                className="mt-3.5 flex h-12 w-full items-center justify-between rounded-xl bg-teal-600 px-4 text-white shadow-lg shadow-teal-600/25 hover:bg-teal-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-600"
+                className="mt-3.5 flex h-12 w-full items-center justify-between rounded-xl bg-emerald-600 px-4 text-white shadow-lg shadow-emerald-600/25 hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-800"
               >
                 <div className="flex items-center gap-2">
                   <Banknote className="h-5 w-5" />
@@ -3780,33 +2935,6 @@ export default function POSClient({
                   <ArrowRight className="h-4 w-4" />
                 </div>
               </button>
-
-              {/* Hold Order & Held Orders in Mobile Drawer */}
-              <div className="mt-2.5 flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={cart.length === 0}
-                  onClick={() => {
-                    setHoldNoteInput("");
-                    setIsHoldConfirmModalOpen(true);
-                  }}
-                  className="flex h-9.5 flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 text-xs font-bold text-amber-800 dark:text-amber-300 transition hover:bg-amber-100 dark:hover:bg-amber-900/60 active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <PauseCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <span>Hold Order</span>
-                </button>
-
-                {heldCarts.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsHeldCartsModalOpen(true)}
-                    className="flex h-9.5 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 transition hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-98"
-                  >
-                    <Clock className="h-3.5 w-3.5 text-amber-500" />
-                    <span>Held ({heldCarts.length})</span>
-                  </button>
-                )}
-              </div>
             </div>
           </div>
         </div>
@@ -3816,22 +2944,22 @@ export default function POSClient({
       {/* 3. PAYMENT MODAL (FULLY RESPONSIVE WITH FIXED FOOTER) */}
       {/* ================================================= */}
       {isPaymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-          <div className="relative flex flex-col w-full max-w-lg max-h-[90dvh] sm:max-h-[85vh] rounded-2xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto overscroll-contain border border-slate-100 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="relative flex flex-col w-full max-w-lg max-h-[90dvh] sm:max-h-[85vh] rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xl overflow-hidden my-auto overscroll-contain">
             {/* Modal Fixed Header */}
-            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
+            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-border px-5 py-3.5 bg-white dark:bg-card">
               <div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                <h3 className="text-base font-black text-slate-900 dark:text-foreground">
                   Process Payment & Bill
                 </h3>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                <p className="text-[11px] text-slate-400 dark:text-muted-foreground">
                   Select payment method and confirm tender amount
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsPaymentModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-muted hover:text-slate-600 dark:hover:text-foreground transition"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -3840,7 +2968,7 @@ export default function POSClient({
             {/* Modal Scrollable Body */}
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
               {/* Total Display */}
-              <div className="rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 dark:from-slate-950 dark:to-slate-900 p-4 text-white shadow-inner border border-slate-800">
+              <div className="rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 p-4 text-white shadow-inner">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -3851,23 +2979,24 @@ export default function POSClient({
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-teal-400">
+                    <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-emerald-400">
                       {totalItemsCount} items
                     </span>
                   </div>
                 </div>
                 <p className="mt-2 text-[11px] text-slate-300 border-t border-white/10 pt-1.5 truncate">
                   Customer:{" "}
-                  {selectedCustomerName}
+                  {customers.find((c) => c.id === selectedCustomerId)?.name ||
+                    "Walk-in Customer"}
                 </p>
               </div>
 
               {/* Payment Method Selector */}
               <div className="space-y-2">
-                <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
                   Payment Method
                 </label>
-                <div className="flex flex-nowrap gap-1.5 overflow-x-auto scrollbar-none">
+                <div className="grid grid-cols-3 gap-2">
                   {[
                     { id: "CASH", label: "Cash", icon: Banknote },
                     { id: "CARD", label: "Card", icon: CreditCard },
@@ -3881,96 +3010,98 @@ export default function POSClient({
                       <button
                         key={pm.id}
                         type="button"
-                        onClick={() => {
-                          const nextMethod = pm.id as PaymentMethodType;
-                          setPaymentMethod(nextMethod);
-                          if (nextMethod === "CREDIT") {
-                            setCashTenderedInput("0");
-                          } else if (paymentMethod === "CREDIT" && cashTendered === 0) {
-                            setCashTenderedInput(total.toString());
-                          }
-                        }}
-                        className={`flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-2 text-[10px] font-bold transition sm:text-[11px] ${isSelected
-                          ? "border-teal-600 dark:border-teal-500 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 ring-2 ring-teal-500/20"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750"
+                        onClick={() => setPaymentMethod(pm.id as PaymentMethodType)}
+                        className={`flex items-center gap-2 rounded-xl border p-2 text-xs font-bold transition ${isSelected
+                          ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 ring-2 ring-emerald-500/20"
+                          : "border-slate-200 dark:border-border bg-white dark:bg-card text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-muted"
                           }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span>{pm.label}</span>
+                        <span className="truncate">{pm.label}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Amount Paid Now & Change / Remaining Credit Calculation */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {paymentMethod === "CASH"
-                      ? "Cash Received Now (Rs.)"
-                      : paymentMethod === "CREDIT"
-                        ? "Advance / Partial Cash Paid Now (Rs.)"
-                        : "Amount Paid Now (Rs.)"}
-                  </label>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                    {paymentMethod === "CREDIT"
-                      ? "Enter 0 for full credit, or partial amount paid"
-                      : "Enter less than total for partial credit"}
-                  </span>
-                </div>
+              {/* Cash Tendered & Change Calculation */}
+              {paymentMethod === "CASH" ? (
+                <div className="rounded-xl border border-slate-200 dark:border-border bg-slate-50 dark:bg-muted/30 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                      Cash Received (Rs.)
+                    </label>
+                    <span className="text-[10px] text-slate-400 dark:text-muted-foreground">
+                      Amount handed by customer
+                    </span>
+                  </div>
 
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 dark:text-slate-500">
-                    Rs.
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={cashTenderedInput}
-                    onChange={(e) => setCashTenderedInput(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 text-base font-black text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
-                  />
-                </div>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 dark:text-muted-foreground">
+                      Rs.
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={cashTenderedInput}
+                      onChange={(e) => setCashTenderedInput(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-slate-300 dark:border-border bg-white dark:bg-card pl-9 pr-3 text-base font-black text-slate-900 dark:text-foreground focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
 
-                {/* Change or Remaining Credit Due Display */}
-                <div className="border-t border-slate-200 dark:border-slate-700 pt-2.5 space-y-2">
-                  {cashTendered >= total ? (
-                    <div className="flex items-center justify-between rounded-xl bg-teal-100/70 dark:bg-teal-950/60 px-3 py-2 text-teal-900 dark:text-teal-200">
-                      <span className="text-xs font-bold">
-                        {paymentMethod === "CASH" ? "Change to Return:" : "Full Amount Paid:"}
-                      </span>
-                      <span className="text-base font-black">
-                        {formatRs(paymentMethod === "CASH" ? changeAmount : total)}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="rounded-xl bg-amber-100/80 dark:bg-amber-950/60 px-3 py-2 text-amber-950 dark:text-amber-200 space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold">Paid Now:</span>
-                        <span className="font-bold text-teal-800 dark:text-teal-300">{formatRs(paidNowAmount)}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs border-t border-amber-200/80 dark:border-amber-800/60 pt-1">
-                        <span className="font-bold">Remaining Due (Customer Credit):</span>
-                        <span className="text-sm font-black text-rose-700 dark:text-rose-400">
-                          {formatRs(remainingBalanceAmount)}
+                  {/* Quick Cash Shortcuts */}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCashTenderedInput(total.toString())}
+                      className="rounded-lg bg-white dark:bg-muted/50 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 shadow-sm border border-slate-200 dark:border-border hover:bg-slate-100 dark:hover:bg-muted"
+                    >
+                      Exact (Rs. {total})
+                    </button>
+                    {[100, 500, 1000, 2000, 5000].map((amt) => {
+                      if (amt >= total || total > amt) {
+                        return (
+                          <button
+                            key={amt}
+                            type="button"
+                            onClick={() => setCashTenderedInput(amt.toString())}
+                            className="rounded-lg bg-white dark:bg-muted/50 px-2 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 shadow-sm border border-slate-200 dark:border-border hover:bg-slate-100 dark:hover:bg-muted"
+                          >
+                            Rs. {amt}
+                          </button>
+                        );
+                      }
+                      return null;
+                    })}
+                  </div>
+
+                  {/* Change or Due Display */}
+                  <div className="border-t border-slate-200 dark:border-border pt-2.5">
+                    {cashTendered >= total ? (
+                      <div className="flex items-center justify-between rounded-xl bg-emerald-100/70 dark:bg-emerald-950/60 px-3 py-2 text-emerald-900 dark:text-emerald-300 border border-transparent dark:border-emerald-800/50">
+                        <span className="text-xs font-bold">
+                          Change to Return:
+                        </span>
+                        <span className="text-base font-black">
+                          {formatRs(changeAmount)}
                         </span>
                       </div>
-                    </div>
-                  )}
-
-                  {remainingBalanceAmount > 0 && !selectedCustomerId && (
-                    <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/60 px-3 py-2 text-[11px] font-bold text-rose-700 dark:text-rose-300">
-                      ⚠️ Please select a registered Customer (top right of cart) to record a Credit or Partial payment bill.
-                    </div>
-                  )}
+                    ) : (
+                      <div className="flex items-center justify-between rounded-xl bg-amber-100/70 dark:bg-amber-950/60 px-3 py-2 text-amber-900 dark:text-amber-300 border border-transparent dark:border-amber-800/50">
+                        <span className="text-xs font-bold">
+                          Remaining Due:
+                        </span>
+                        <span className="text-sm font-black">
+                          {formatRs(total - cashTendered)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              {paymentMethod !== "CASH" && (
+              ) : (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                     Transaction Reference / ID
                   </label>
                   <input
@@ -3978,33 +3109,33 @@ export default function POSClient({
                     value={paymentReference}
                     onChange={(e) => setPaymentReference(e.target.value)}
                     placeholder="e.g. Card approval code or Bank slip no"
-                    className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                    className="h-9 w-full rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card px-3 text-xs text-slate-900 dark:text-foreground focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
               )}
 
               {/* Optional Order / Payment Note */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Bill Note (Optional)
                 </label>
                 <input
                   type="text"
                   value={paymentNote}
                   onChange={(e) => setPaymentNote(e.target.value)}
-                  placeholder="e.g. Job request or urgent order"
-                  className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-800 dark:text-white focus:border-teal-500 focus:outline-none"
+                  placeholder="e.g. WhatsApp document sent, Urgent job"
+                  className="h-9 w-full rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card px-3 text-xs text-slate-800 dark:text-foreground focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Modal Fixed Footer - Always Visible */}
-            <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 px-5 py-3.5 flex items-center gap-3 backdrop-blur-sm">
+            <div className="shrink-0 border-t border-slate-100 dark:border-border bg-slate-50/90 dark:bg-muted/30 px-5 py-3.5 flex items-center gap-3 backdrop-blur-sm">
               <button
                 type="button"
                 onClick={() => setIsPaymentModalOpen(false)}
                 disabled={processingPayment}
-                className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition shadow-sm"
+                className="flex-1 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-muted transition shadow-sm"
               >
                 Cancel
               </button>
@@ -4013,9 +3144,9 @@ export default function POSClient({
                 onClick={handleCompleteSale}
                 disabled={
                   processingPayment ||
-                  (remainingBalanceAmount > 0 && !selectedCustomerId)
+                  (paymentMethod === "CASH" && cashTendered < total)
                 }
-                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-teal-600 py-2.5 text-xs font-black text-white shadow-md shadow-teal-600/25 hover:bg-teal-700 active:scale-[0.99] disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:shadow-none transition"
+                className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-700 active:scale-[0.99] disabled:bg-slate-300 disabled:shadow-none transition"
               >
                 {processingPayment ? (
                   <>
@@ -4038,11 +3169,11 @@ export default function POSClient({
       {/* 4. BILL / RECEIPT GENERATED MODAL (RESPONSIVE) */}
       {/* ================================================= */}
       {isBillModalOpen && lastCompletedBill && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-          <div className="relative flex flex-col w-full max-w-lg max-h-[90dvh] sm:max-h-[85vh] rounded-2xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto overscroll-contain border border-slate-100 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-2 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="relative flex flex-col w-full max-w-lg max-h-[90dvh] sm:max-h-[85vh] rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xl overflow-hidden my-auto overscroll-contain">
             {/* Header / Success Indicator */}
-            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
-              <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400">
+            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-border px-5 py-3.5 bg-white dark:bg-card">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 className="h-5 w-5" />
                 <span className="text-sm font-black uppercase tracking-wide">
                   Bill Generated Successfully
@@ -4051,7 +3182,7 @@ export default function POSClient({
               <button
                 type="button"
                 onClick={() => setIsBillModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-muted hover:text-slate-600 dark:hover:text-foreground transition"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -4059,77 +3190,77 @@ export default function POSClient({
 
             {/* Bill Receipt Preview Scrollable Container */}
             <div className="flex-1 overflow-y-auto px-5 py-4">
-              <div className="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4 sm:p-5 font-mono text-xs text-slate-800 dark:text-slate-200 shadow-sm">
+              <div className="rounded-2xl border-2 border-dashed border-slate-200 dark:border-border bg-slate-50/50 dark:bg-muted/20 p-4 sm:p-5 font-mono text-xs text-slate-800 dark:text-slate-200">
                 {/* Store Header */}
                 <div className="text-center">
-                  <h4 className="text-base font-black tracking-wider text-slate-900 dark:text-white">
+                  <h4 className="text-base font-black tracking-wider text-slate-900 dark:text-foreground">
                     PUBUDU CREATIVE HUB
                   </h4>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[10px] text-slate-500 dark:text-muted-foreground">
                     Printing • Designing • Stationery • Mobile Accessories
                   </p>
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500">
+                  <p className="text-[10px] text-slate-400 dark:text-muted-foreground">
                     No. 45, Main Street, Colombo, Sri Lanka
                   </p>
-                  <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                    Tel: +94 77 123 4567
+                  <p className="text-[10px] text-slate-400 dark:text-muted-foreground">
+                    Tel: +94 77 123 4567 | WhatsApp: 071 987 6543
                   </p>
                 </div>
 
-                <div className="my-3 border-t border-dashed border-slate-300 dark:border-slate-800" />
+                <div className="my-3 border-t border-dashed border-slate-300 dark:border-border" />
 
                 {/* Bill Meta */}
                 <div className="space-y-1 text-[11px]">
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Invoice No:</span>
-                    <span className="font-bold">{lastCompletedBill.invoiceNo}</span>
+                    <span className="text-slate-500 dark:text-muted-foreground">Invoice No:</span>
+                    <span className="font-bold text-slate-900 dark:text-foreground">{lastCompletedBill.invoiceNo}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Date & Time:</span>
+                    <span className="text-slate-500 dark:text-muted-foreground">Date & Time:</span>
                     <span>
                       {lastCompletedBill.date} {lastCompletedBill.time}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Customer:</span>
-                    <span className="font-bold">{lastCompletedBill.customerName}</span>
+                    <span className="text-slate-500 dark:text-muted-foreground">Customer:</span>
+                    <span className="font-bold text-slate-900 dark:text-foreground">{lastCompletedBill.customerName}</span>
                   </div>
                   {lastCompletedBill.customerPhone && (
                     <div className="flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">Phone:</span>
+                      <span className="text-slate-500 dark:text-muted-foreground">Phone:</span>
                       <span>{lastCompletedBill.customerPhone}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Payment:</span>
-                    <span className="font-bold">{lastCompletedBill.paymentMethod}</span>
+                    <span className="text-slate-500 dark:text-muted-foreground">Payment:</span>
+                    <span className="font-bold text-slate-900 dark:text-foreground">{lastCompletedBill.paymentMethod}</span>
                   </div>
                 </div>
 
-                <div className="my-3 border-t border-dashed border-slate-300 dark:border-slate-800" />
+                <div className="my-3 border-t border-dashed border-slate-300 dark:border-border" />
 
                 {/* Items Table */}
                 <table className="w-full text-[11px]">
                   <thead>
-                    <tr className="border-b border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                    <tr className="border-b border-slate-300 dark:border-border text-slate-500 dark:text-muted-foreground">
                       <th className="py-1 text-left">Item</th>
                       <th className="py-1 text-center">Qty</th>
                       <th className="py-1 text-right">Price</th>
                       <th className="py-1 text-right">Total</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-850">
+                  <tbody className="divide-y divide-slate-100 dark:divide-border/60">
                     {lastCompletedBill.items.map((it, idx) => (
                       <tr key={idx}>
                         <td className="py-1.5 pr-2">
-                          <div className="font-bold text-slate-900 dark:text-slate-100">{it.name}</div>
-                          <div className="text-[9px] text-slate-400 dark:text-slate-500">
+                          <div className="font-bold text-slate-900 dark:text-foreground">{it.name}</div>
+                          <div className="text-[9px] text-slate-400 dark:text-muted-foreground">
                             {it.code}
                           </div>
                         </td>
                         <td className="py-1.5 text-center">{it.quantity}</td>
                         <td className="py-1.5 text-right">{formatRs(it.unitPrice)}</td>
-                        <td className="py-1.5 text-right font-bold">
+                        <td className="py-1.5 text-right font-bold text-slate-900 dark:text-foreground">
                           {formatRs(it.total)}
                         </td>
                       </tr>
@@ -4137,7 +3268,7 @@ export default function POSClient({
                   </tbody>
                 </table>
 
-                <div className="my-3 border-t border-dashed border-slate-300 dark:border-slate-800" />
+                <div className="my-3 border-t border-dashed border-slate-300 dark:border-border" />
 
                 {/* Totals */}
                 <div className="space-y-1 text-[11px]">
@@ -4151,57 +3282,46 @@ export default function POSClient({
                       <span>- {formatRs(lastCompletedBill.discount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between border-t border-slate-300 dark:border-slate-800 pt-1.5 text-sm font-black text-slate-900 dark:text-white">
+                  <div className="flex justify-between border-t border-slate-300 dark:border-border pt-1.5 text-sm font-black text-slate-900 dark:text-foreground">
                     <span>NET TOTAL</span>
                     <span>{formatRs(lastCompletedBill.total)}</span>
                   </div>
-                  {lastCompletedBill.balanceAmount > 0 ? (
+                  {lastCompletedBill.paymentMethod === "CASH" && (
                     <>
-                      <div className="flex justify-between pt-1 text-slate-700 dark:text-slate-300">
-                        <span>Paid Amount</span>
-                        <span className="font-bold text-teal-700 dark:text-teal-400">{formatRs(lastCompletedBill.paidAmount)}</span>
-                      </div>
-                      <div className="flex justify-between font-bold text-rose-600 dark:text-rose-400">
-                        <span>Balance Due (Credit)</span>
-                        <span>{formatRs(lastCompletedBill.balanceAmount)}</span>
-                      </div>
-                    </>
-                  ) : lastCompletedBill.paymentMethod === "CASH" ? (
-                    <>
-                      <div className="flex justify-between pt-1 text-slate-600 dark:text-slate-400">
+                      <div className="flex justify-between pt-1 text-slate-600 dark:text-slate-300">
                         <span>Cash Tendered</span>
                         <span>{formatRs(lastCompletedBill.cashTendered)}</span>
                       </div>
-                      <div className="flex justify-between font-bold text-teal-700 dark:text-teal-400">
+                      <div className="flex justify-between font-bold text-emerald-700 dark:text-emerald-400">
                         <span>Change Returned</span>
                         <span>{formatRs(lastCompletedBill.changeAmount)}</span>
                       </div>
                     </>
-                  ) : null}
+                  )}
                 </div>
 
-                <div className="my-3 border-t border-dashed border-slate-300 dark:border-slate-800" />
+                <div className="my-3 border-t border-dashed border-slate-300 dark:border-border" />
 
                 {/* Warranties Issued */}
                 {lastCompletedBill.warranties && lastCompletedBill.warranties.length > 0 && (
-                  <div className="mb-3 rounded-xl border border-teal-300 dark:border-teal-700 bg-teal-50/90 dark:bg-teal-950/60 p-3 text-xs text-teal-950 dark:text-teal-200">
-                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 mb-1.5 text-[11px]">
-                      <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                  <div className="mb-3 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/90 dark:bg-emerald-950/60 p-3 text-xs text-emerald-950 dark:text-emerald-200">
+                    <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 mb-1.5 text-[11px]">
+                      <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       Official Warranty Certificates ({lastCompletedBill.warranties.length})
                     </div>
                     <div className="space-y-1.5 text-[11px]">
                       {lastCompletedBill.warranties.map((w, idx) => (
-                        <div key={idx} className="rounded-lg bg-white/90 dark:bg-slate-900/90 p-2 border border-teal-200 dark:border-teal-800 shadow-2xs">
-                          <div className="flex items-center justify-between font-mono font-bold text-teal-700 dark:text-teal-400">
+                        <div key={idx} className="rounded-lg bg-white/90 dark:bg-card p-2 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
+                          <div className="flex items-center justify-between font-mono font-bold text-emerald-700 dark:text-emerald-400">
                             <span>{w.warrantyCode}</span>
-                            <span className="rounded bg-teal-100 dark:bg-teal-950 px-1.5 py-0.2 text-[10px] text-teal-800 dark:text-teal-300">
+                            <span className="rounded bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.2 text-[10px] text-emerald-800 dark:text-emerald-300">
                               {w.durationMonths} Months
                             </span>
                           </div>
-                          <div className="text-slate-800 dark:text-slate-200 truncate text-xs font-semibold mt-0.5">
+                          <div className="text-slate-800 dark:text-foreground truncate font-sans text-xs font-semibold mt-0.5">
                             {w.productName}
                           </div>
-                          <div className="text-slate-500 dark:text-slate-400 text-[10px] mt-0.5">
+                          <div className="text-slate-500 dark:text-muted-foreground text-[10px] mt-0.5">
                             Valid Until: <strong className="text-slate-700 dark:text-slate-200">{w.expiryDate}</strong>
                           </div>
                         </div>
@@ -4211,7 +3331,7 @@ export default function POSClient({
                 )}
 
                 {/* Bill Footer Note */}
-                <div className="text-center text-[10px] text-slate-500 dark:text-slate-400">
+                <div className="text-center text-[10px] text-slate-500 dark:text-muted-foreground">
                   <p>*** Thank You for Your Business! ***</p>
                   <p>Pubudu Creative Hub • Colombo, Sri Lanka</p>
                 </div>
@@ -4219,20 +3339,20 @@ export default function POSClient({
             </div>
 
             {/* Print & Action Buttons Fixed Footer */}
-            <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 px-4 py-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 backdrop-blur-sm">
+            <div className="shrink-0 border-t border-slate-100 dark:border-border bg-slate-50/90 dark:bg-muted/30 px-5 py-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 backdrop-blur-sm">
               <button
                 type="button"
                 onClick={() => printBill("thermal")}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-sm transition hover:bg-slate-100 dark:hover:bg-slate-700"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card py-2.5 text-xs font-bold text-slate-800 dark:text-foreground shadow-sm transition hover:bg-slate-100 dark:hover:bg-muted"
               >
-                <Printer className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                <Printer className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Thermal (80mm)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => printBill("a4")}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-sm transition hover:bg-slate-100 dark:hover:bg-slate-700"
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card py-2.5 text-xs font-bold text-slate-800 dark:text-foreground shadow-sm transition hover:bg-slate-100 dark:hover:bg-muted"
               >
                 <FileText className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 <span>A4 Invoice</span>
@@ -4244,7 +3364,7 @@ export default function POSClient({
                   setIsBillModalOpen(false);
                   clearCart();
                 }}
-                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 py-2.5 text-xs font-black text-white shadow-md shadow-teal-600/20 transition hover:bg-teal-700"
+                className="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700"
               >
                 <Plus className="h-4 w-4" />
                 <span>New Sale</span>
@@ -4258,19 +3378,19 @@ export default function POSClient({
       {/* 5. QUICK ADD CUSTOMER MODAL */}
       {/* ================================================= */}
       {isNewCustomerModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 p-3 sm:p-4 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm animate-in fade-in">
           <form
             onSubmit={handleCreateCustomer}
-            className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-5 shadow-2xl border border-slate-100 dark:border-slate-800"
+            className="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border p-5 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-border pb-3">
+              <h3 className="text-sm font-black text-slate-900 dark:text-foreground">
                 Quick Add Customer
               </h3>
               <button
                 type="button"
                 onClick={() => setIsNewCustomerModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-muted"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -4287,7 +3407,7 @@ export default function POSClient({
                   value={newCustName}
                   onChange={(e) => setNewCustName(e.target.value)}
                   placeholder="e.g. Kasun Fernando"
-                  className="mt-1 h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-muted/30 px-3 text-xs font-semibold text-slate-900 dark:text-foreground focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -4300,7 +3420,7 @@ export default function POSClient({
                   value={newCustPhone}
                   onChange={(e) => setNewCustPhone(e.target.value)}
                   placeholder="e.g. 0771234567"
-                  className="mt-1 h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-slate-900 dark:text-white focus:border-teal-500 focus:outline-none"
+                  className="mt-1 h-9 w-full rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-muted/30 px-3 text-xs font-semibold text-slate-900 dark:text-foreground focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -4309,14 +3429,14 @@ export default function POSClient({
               <button
                 type="button"
                 onClick={() => setIsNewCustomerModalOpen(false)}
-                className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="flex-1 rounded-xl border border-slate-200 dark:border-border py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-muted"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingCustomer}
-                className="flex-1 rounded-xl bg-teal-600 py-2.5 text-xs font-black text-white hover:bg-teal-700 disabled:opacity-50"
+                className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 {savingCustomer ? "Saving..." : "Save Customer"}
               </button>
@@ -4329,19 +3449,19 @@ export default function POSClient({
       {/* 6. DEDICATED PRODUCT / SERVICE PRICE EDIT MODAL */}
       {/* ================================================= */}
       {priceEditModalItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 p-3 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-          <div className="relative flex flex-col w-full max-w-md max-h-[90dvh] sm:max-h-[85vh] rounded-2xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto overscroll-contain border border-slate-100 dark:border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm animate-in fade-in overflow-y-auto">
+          <div className="relative flex flex-col w-full max-w-md max-h-[90dvh] sm:max-h-[85vh] rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xl overflow-hidden my-auto overscroll-contain">
             {/* Header */}
-            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-3.5 bg-white dark:bg-slate-900">
+            <div className="shrink-0 flex items-center justify-between border-b border-slate-100 dark:border-border px-5 py-3.5 bg-white dark:bg-card">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                   <Pencil className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-foreground">
                     Edit Unit Selling Price (Rs.)
                   </h3>
-                  <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="text-[11px] text-slate-400 dark:text-muted-foreground">
                     Custom rate for this sale transaction
                   </p>
                 </div>
@@ -4349,7 +3469,7 @@ export default function POSClient({
               <button
                 type="button"
                 onClick={() => setPriceEditModalItem(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-muted hover:text-slate-600 dark:hover:text-foreground transition"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -4358,21 +3478,21 @@ export default function POSClient({
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {/* Product Info Card */}
-              <div className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 p-3.5">
+              <div className="rounded-xl border border-slate-100 dark:border-border bg-slate-50/80 dark:bg-muted/30 p-3.5">
                 <div className="flex items-center justify-between">
-                  <span className="rounded-md bg-white dark:bg-slate-700 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
+                  <span className="rounded-md bg-white dark:bg-card px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:text-slate-300 shadow-2xs">
                     {priceEditModalItem.item.category}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                  <span className="text-[10px] font-mono text-slate-400 dark:text-muted-foreground">
                     {priceEditModalItem.item.code}
                   </span>
                 </div>
-                <h4 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-white">
+                <h4 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-foreground">
                   {priceEditModalItem.item.name}
                 </h4>
-                <div className="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div className="mt-1 flex items-center gap-2 text-xs text-slate-500 dark:text-muted-foreground">
                   <span>Catalog Base Price:</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                  <span className="font-bold text-slate-800 dark:text-foreground">
                     {formatRs(priceEditModalItem.originalPrice)}
                   </span>
                   <span>per {priceEditModalItem.item.unit}</span>
@@ -4385,7 +3505,7 @@ export default function POSClient({
                   New Unit Price for this Customer (Rs.)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-slate-400 dark:text-slate-500">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-slate-400 dark:text-muted-foreground">
                     Rs.
                   </span>
                   <input
@@ -4401,21 +3521,21 @@ export default function POSClient({
                     }}
                     onFocus={(e) => e.target.select()}
                     placeholder="0.00"
-                    className="h-12 w-full rounded-xl border-2 border-teal-500/50 bg-white dark:bg-slate-950 pl-10 pr-4 text-xl font-black text-slate-900 dark:text-white shadow-inner focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-500/10"
+                    className="h-12 w-full rounded-xl border-2 border-emerald-500/50 bg-white dark:bg-card pl-10 pr-4 text-xl font-black text-slate-900 dark:text-foreground shadow-inner focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
                   />
                 </div>
               </div>
 
               {/* Quick Preset Discount & Price Adjustment Buttons */}
               <div className="space-y-2">
-                <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <label className="text-[11px] font-bold text-slate-500 dark:text-muted-foreground uppercase tracking-wider">
                   Quick Adjustments &amp; Discounts
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => setPriceModalInputValue(priceEditModalItem.originalPrice.toString())}
-                    className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-2xs"
+                    className="rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/40 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-muted shadow-2xs"
                   >
                     Reset (Rs. {priceEditModalItem.originalPrice})
                   </button>
@@ -4426,7 +3546,7 @@ export default function POSClient({
                         key={pct}
                         type="button"
                         onClick={() => setPriceModalInputValue(discounted.toString())}
-                        className="rounded-lg border border-teal-200 dark:border-teal-800/70 bg-teal-50/70 dark:bg-teal-950/60 px-2 py-1 text-xs font-bold text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/40 shadow-2xs"
+                        className="rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/40 px-2 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 shadow-2xs"
                       >
                         -{pct}% (Rs. {discounted})
                       </button>
@@ -4440,7 +3560,7 @@ export default function POSClient({
                           key={amt}
                           type="button"
                           onClick={() => setPriceModalInputValue(reduced.toString())}
-                          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-2xs"
+                          className="rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-muted/40 px-2 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-muted shadow-2xs"
                         >
                           -Rs. {amt}
                         </button>
@@ -4451,7 +3571,7 @@ export default function POSClient({
                   <button
                     type="button"
                     onClick={() => setPriceModalInputValue("0")}
-                    className="rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/60 px-2 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 shadow-2xs"
+                    className="rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 shadow-2xs"
                   >
                     Free (Rs. 0)
                   </button>
@@ -4465,10 +3585,10 @@ export default function POSClient({
                 const pctDiff = priceEditModalItem.originalPrice > 0 ? (diff / priceEditModalItem.originalPrice) * 100 : 0;
                 return (
                   <div className={`rounded-xl p-3 border text-xs ${diff === 0
-                    ? "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    ? "bg-slate-50 dark:bg-muted/30 border-slate-200 dark:border-border text-slate-600 dark:text-muted-foreground"
                     : diff < 0
-                      ? "bg-teal-50 dark:bg-teal-950/50 border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-300"
-                      : "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300"
+                      ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300"
+                      : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-blue-800 dark:text-blue-300"
                     }`}>
                     <div className="flex justify-between items-center font-bold">
                       <span>Rate Difference:</span>
@@ -4488,18 +3608,18 @@ export default function POSClient({
             </div>
 
             {/* Fixed Footer */}
-            <div className="shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 p-4 flex gap-2.5">
+            <div className="shrink-0 border-t border-slate-100 dark:border-border bg-slate-50/90 dark:bg-muted/30 p-4 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setPriceEditModalItem(null)}
-                className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm transition"
+                className="flex-1 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-muted shadow-sm transition"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleApplyModalPrice}
-                className="flex-1 rounded-xl bg-teal-600 py-2.5 text-xs font-black text-white hover:bg-teal-700 shadow-md shadow-teal-600/20 active:scale-[0.99] transition"
+                className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-black text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20 active:scale-[0.99] transition"
               >
                 Apply Custom Price
               </button>
@@ -4508,116 +3628,157 @@ export default function POSClient({
         </div>
       )}
 
-      <POSCalculator
-        open={isCalculatorOpen}
-        display={calculatorDisplay}
-        onClose={() => setIsCalculatorOpen(false)}
-        onDigit={handleCalculatorDigit}
-        onDecimal={handleCalculatorDecimal}
-        onOperator={handleCalculatorOperator}
-        onEquals={handleCalculatorEquals}
-        onClear={handleCalculatorClear}
-        onBackspace={handleCalculatorBackspace}
-      />
+      {/* ================================================= */}
+      {/* INDEPENDENT CALCULATOR MODAL */}
+      {/* ================================================= */}
 
-      {/* ========================================================= */}
-      {/* HOLD ORDER CONFIRMATION MODAL */}
-      {/* ========================================================= */}
-      {isHoldConfirmModalOpen && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-                  <PauseCircle className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">Hold current order</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Save this cart and start a new order</p>
-                </div>
+      {isCalculatorOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-xs overflow-hidden rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border shadow-2xl">
+
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-border px-4 py-3 bg-white dark:bg-card">
+              <div className="flex items-center gap-2">
+                <Calculator className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                <h3 className="text-sm font-black text-slate-900 dark:text-foreground">
+                  Calculator
+                </h3>
               </div>
-              <button type="button" onClick={() => setIsHoldConfirmModalOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white" aria-label="Close hold dialog">
+
+              <button
+                type="button"
+                onClick={() => setIsCalculatorOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-muted hover:text-slate-700 dark:hover:text-foreground transition"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="space-y-4 p-5">
-              <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70">
-                <div className="flex justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Items</span><strong className="text-slate-900 dark:text-white">{totalItemsCount}</strong></div>
-                <div className="mt-2 flex justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Customer</span><strong className="max-w-[65%] truncate text-right text-slate-900 dark:text-white">{selectedCustomerName || "Walk-in Customer"}</strong></div>
-                <div className="mt-2 flex justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Order total</span><strong className="text-base text-teal-700 dark:text-teal-300">{formatRs(total)}</strong></div>
-              </div>
-              <label className="block space-y-1.5">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Note (optional)</span>
-                <input value={holdNoteInput} onChange={(event) => setHoldNoteInput(event.target.value)} maxLength={120} autoFocus placeholder="e.g. Customer will come back" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-amber-400 focus:ring-2 focus:ring-amber-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-amber-950" />
-              </label>
+
+            {/* Display */}
+            <div className="m-3 rounded-xl bg-slate-900 dark:bg-slate-950 p-4 text-right border border-transparent dark:border-border/40">
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Result
+              </p>
+              <p className="overflow-hidden text-3xl font-black text-white">
+                {Number(calculatorDisplay).toLocaleString("en-LK", {
+                  maximumFractionDigits: 8,
+                })}
+              </p>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
-              <button type="button" onClick={() => setIsHoldConfirmModalOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
-              <button type="button" onClick={() => handleHoldCurrentCart()} disabled={cart.length === 0} className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2 text-sm font-black text-white shadow-sm transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50">
-                <PauseCircle className="h-4 w-4" /> Hold order
+
+            {/* Keypad */}
+            <div className="grid grid-cols-4 gap-2 p-3 pt-0">
+
+              <button
+                type="button"
+                onClick={handleCalculatorClear}
+                className="rounded-xl bg-red-50 dark:bg-red-950/40 py-4 text-sm font-black text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50"
+              >
+                AC
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCalculatorBackspace}
+                className="rounded-xl bg-slate-100 dark:bg-muted py-4 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-accent"
+              >
+                DEL
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleCalculatorOperator("÷")}
+                className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 py-4 text-lg font-black text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+              >
+                ÷
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleCalculatorOperator("×")}
+                className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 py-4 text-lg font-black text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+              >
+                ×
+              </button>
+
+              {["7", "8", "9"].map((digit) => (
+                <button
+                  key={digit}
+                  type="button"
+                  onClick={() => handleCalculatorDigit(digit)}
+                  className="rounded-xl bg-slate-50 dark:bg-muted/40 py-4 text-lg font-bold text-slate-800 dark:text-foreground hover:bg-slate-100 dark:hover:bg-muted"
+                >
+                  {digit}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => handleCalculatorOperator("-")}
+                className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 py-4 text-lg font-black text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+              >
+                −
+              </button>
+
+              {["4", "5", "6"].map((digit) => (
+                <button
+                  key={digit}
+                  type="button"
+                  onClick={() => handleCalculatorDigit(digit)}
+                  className="rounded-xl bg-slate-50 dark:bg-muted/40 py-4 text-lg font-bold text-slate-800 dark:text-foreground hover:bg-slate-100 dark:hover:bg-muted"
+                >
+                  {digit}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => handleCalculatorOperator("+")}
+                className="rounded-xl bg-emerald-50 dark:bg-emerald-950/50 py-4 text-lg font-black text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+              >
+                +
+              </button>
+
+              {["1", "2", "3"].map((digit) => (
+                <button
+                  key={digit}
+                  type="button"
+                  onClick={() => handleCalculatorDigit(digit)}
+                  className="rounded-xl bg-slate-50 dark:bg-muted/40 py-4 text-lg font-bold text-slate-800 dark:text-foreground hover:bg-slate-100 dark:hover:bg-muted"
+                >
+                  {digit}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={handleCalculatorEquals}
+                className="row-span-2 rounded-xl bg-emerald-600 text-xl font-black text-white hover:bg-emerald-700"
+              >
+                =
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleCalculatorDigit("0")}
+                className="col-span-2 rounded-xl bg-slate-50 dark:bg-muted/40 py-4 text-lg font-bold text-slate-800 dark:text-foreground hover:bg-slate-100 dark:hover:bg-muted"
+              >
+                0
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCalculatorDecimal}
+                className="rounded-xl bg-slate-50 dark:bg-muted/40 py-4 text-lg font-bold text-slate-800 dark:text-foreground hover:bg-slate-100 dark:hover:bg-muted"
+              >
+                .
               </button>
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* ========================================================= */}
-      {/* HELD ORDERS LIST MODAL */}
-      {/* ========================================================= */}
-      {isHeldCartsModalOpen && (
-        <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setIsHeldCartsModalOpen(false); }}>
-          <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"><Clock className="h-5 w-5" /></span>
-                <div><h3 className="text-base font-black text-slate-900 dark:text-white">Held Orders</h3><p className="text-xs text-slate-500 dark:text-slate-400">{heldCarts.length} order{heldCarts.length === 1 ? "" : "s"} saved on this device</p></div>
-              </div>
-              <button type="button" onClick={() => setIsHeldCartsModalOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-white" aria-label="Close held orders"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="border-b border-slate-100 p-4 dark:border-slate-800">
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <div className="relative flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={heldCartSearch} onChange={(event) => setHeldCartSearch(event.target.value)} placeholder="Search by order number, customer, note or item..." className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-amber-400 dark:border-slate-700 dark:bg-slate-800 dark:text-white" /></div>
-                {heldCarts.length > 0 && <button type="button" onClick={handleClearAllHeldCarts} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-900/70 dark:text-rose-300 dark:hover:bg-rose-950/30"><Trash2 className="h-3.5 w-3.5" /> Clear all</button>}
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-4 dark:bg-slate-950/30">
-              {filteredHeldCarts.length === 0 ? (
-                <div className="flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-5 text-center dark:border-slate-700 dark:bg-slate-900">
-                  <Clock className="mb-3 h-9 w-9 text-slate-300 dark:text-slate-600" />
-                  <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{heldCarts.length === 0 ? "No held orders yet" : "No matching orders"}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{heldCarts.length === 0 ? "Use the Hold button in the current order panel to save an order." : "Try another search term."}</p>
-                </div>
-              ) : filteredHeldCarts.map((held) => (
-                <div key={held.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><span className="rounded-lg bg-amber-100 px-2 py-1 text-xs font-black text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Order #{held.holdNumber}</span><span className="text-xs text-slate-400">{Number.isNaN(new Date(held.heldAt).getTime()) ? "Date unavailable" : new Date(held.heldAt).toLocaleString()}</span></div>
-                      <p className="mt-2 truncate text-sm font-black text-slate-900 dark:text-white">{held.selectedCustomerName || "Walk-in Customer"}</p>
-                      {held.note && <p className="mt-1 text-xs italic text-slate-500 dark:text-slate-400">{held.note}</p>}
-                      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{held.itemsCount} item{held.itemsCount === 1 ? "" : "s"} · {held.cart.slice(0, 3).map((item) => `${item.name} × ${item.quantity}`).join(", ")}{held.cart.length > 3 ? ` +${held.cart.length - 3} more` : ""}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end"><strong className="text-base font-black text-teal-700 dark:text-teal-300">{formatRs(held.total)}</strong><div className="flex items-center gap-2"><button type="button" onClick={() => handleDeleteHeldCart(held.id)} className="rounded-lg border border-rose-200 p-2 text-rose-500 hover:bg-rose-50 dark:border-rose-900/60 dark:hover:bg-rose-950/30" title="Delete held order" aria-label={`Delete order ${held.holdNumber}`}><Trash2 className="h-4 w-4" /></button><button type="button" onClick={() => handleResumeCart(held)} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-black text-white hover:bg-teal-700"><PlayCircle className="h-4 w-4" /> Resume</button></div></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 dark:border-slate-800"><p className="text-[11px] text-slate-400">Held orders are stored in this browser on this device.</p><button type="button" onClick={() => setIsHeldCartsModalOpen(false)} className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600">Close</button></div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* RESUME CONFLICT CONFIRMATION */}
-      {/* ========================================================= */}
-      {pendingResumeHeldCart && (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"><AlertCircle className="h-5 w-5" /></span><div><h3 className="text-base font-black text-slate-900 dark:text-white">Current order is not empty</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Choose what to do with the current cart before resuming Order #{pendingResumeHeldCart.holdNumber}.</p></div></div>
-            <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/70"><div className="flex justify-between"><span className="text-slate-500 dark:text-slate-400">Current cart</span><strong className="text-slate-900 dark:text-white">{totalItemsCount} items · {formatRs(total)}</strong></div><div className="mt-2 flex justify-between"><span className="text-slate-500 dark:text-slate-400">Held order</span><strong className="text-slate-900 dark:text-white">{pendingResumeHeldCart.itemsCount} items · {formatRs(pendingResumeHeldCart.total)}</strong></div></div>
-            <div className="mt-5 grid gap-2">
-              <button type="button" onClick={() => handleResumeCart(pendingResumeHeldCart, "SWAP")} className="flex items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-left text-sm font-black text-teal-800 hover:bg-teal-100 dark:border-teal-900/60 dark:bg-teal-950/30 dark:text-teal-300 dark:hover:bg-teal-950/60"><span><span className="block">Swap orders</span><span className="mt-0.5 block text-xs font-medium opacity-75">Save the current cart as a held order, then resume the selected one.</span></span><ArrowRight className="h-5 w-5 shrink-0" /></button>
-              <button type="button" onClick={() => handleResumeCart(pendingResumeHeldCart, "OVERWRITE")} className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-left text-sm font-black text-rose-800 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/60"><span><span className="block">Replace current cart</span><span className="mt-0.5 block text-xs font-medium opacity-75">Discard the current cart and load the selected held order.</span></span><ArrowRight className="h-5 w-5 shrink-0" /></button>
-              <button type="button" onClick={() => setPendingResumeHeldCart(null)} className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
+            <div className="border-t border-slate-100 dark:border-border px-4 py-3 text-center">
+              <p className="text-[10px] font-medium text-slate-400 dark:text-muted-foreground">
+                Independent Calculator • POS
+              </p>
             </div>
           </div>
         </div>
