@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth/session";
+import { authorize } from "@/lib/auth/authorize";
 import { prisma } from "@/lib/prisma";
 
 function toNumber(value: unknown) {
@@ -8,17 +8,8 @@ function toNumber(value: unknown) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getSession();
-
-    if (!session) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Unauthorized",
-        },
-        { status: 401 }
-      );
-    }
+    const auth = await authorize(["SALE_VIEW", "REPORT_SALES_VIEW"]);
+    if (!auth.ok) return auth.response;
 
     const { searchParams } =
       new URL(request.url);
@@ -120,6 +111,14 @@ export async function GET(request: Request) {
     }
 
     // -------------------------------------------------------
+    // PAGINATION PARAMS
+    // -------------------------------------------------------
+    const pageParam = searchParams.get("page");
+    const pageSizeParam = searchParams.get("pageSize");
+    const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : 1;
+    const pageSize = pageSizeParam ? Math.max(1, parseInt(pageSizeParam, 10)) : 25;
+
+    // -------------------------------------------------------
     // SALES
     // -------------------------------------------------------
 
@@ -131,7 +130,8 @@ export async function GET(request: Request) {
           saleDate: "desc",
         },
 
-        take: 100,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
 
         include: {
           customer: {
@@ -320,6 +320,13 @@ export async function GET(request: Request) {
       success: true,
 
       data,
+
+      pagination: {
+        page,
+        pageSize,
+        total: summary.orderCount,
+        totalPages: Math.max(1, Math.ceil(summary.orderCount / pageSize)),
+      },
 
       summary: {
         totalSales:
